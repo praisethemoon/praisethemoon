@@ -17,7 +17,7 @@ const projects: Project[] = [
     tagline: 'a type-safe general purpose concurrent programming language',
     description:
       'Type-C is a statically typed programming language designed for safe and efficient concurrent programming.',
-    href: 'https://typec.praisethemoon.org',
+    href: 'https://typec.sh',
     external: true,
   },
   {
