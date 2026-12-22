@@ -333,7 +333,13 @@ fn main() -> int {
 
 The idea is simple, `shared spawn` starts an owner process that holds the value (hence the function spawned must be a factory, i.e create data), and `when` sends it a piece of code to run on that value. The owner receives that code through the same kind of mailbox an inbox uses, and runs one body at a time, in the order they were sent. Only the owner ever touches the value, so there is no data race to have. The one rule is that a body may not wait for another process, which means two owners can never end up waiting on each other.
 
-This design is heavily inspired by Project Verona (https://microsoft.github.io/verona/) from microsoft. In their model, they are able to 
+This design is heavily inspired by Project Verona (https://microsoft.github.io/verona/) from microsoft. In their model, they are able to acquire multiple concurrent owners (which they call cowns) in a single `when` block.
+
+Imagine transferring money between two bank accounts. You could write something along the lines of `when (accountA, accountB)` and have exclusive access to both accounts for the duration of the operation. The runtime takes care of scheduling the operation once both accounts are available.
+
+Pretty neat, right?
+
+Type-C currently supports only one owner per when block. I may experiment more with this later, it will be tricky, considering that each owner has its own heap and its own garbage collector. And remember how I said earlier that the GC shaped the design of the entire language? Well, here we are again.
 
 ## Annnnnd that's it
 This has been very lengthy, and I hope you enjoyed it. I hope I get to make more posts about Type-C soon, things change fast, especially with AI, it is much faster now to experiment and iterate on ideas. That I worry posts would become obsolete quickly.
