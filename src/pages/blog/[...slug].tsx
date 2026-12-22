@@ -37,7 +37,7 @@ const UtterancesComments = () => {
         const script = document.createElement('script');
         const config = {
           src: `${UTTERANCES_ORIGIN}/client.js`,
-          repo: 'praisethemoon/blog',
+          repo: 'praisethemoon/praisethemoon-discussion',
           'issue-term': 'pathname',
           theme: utterancesTheme(themeRef.current),
           crossOrigin: 'anonymous',
