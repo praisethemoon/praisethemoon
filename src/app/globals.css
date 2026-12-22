@@ -18,7 +18,7 @@
   --line: #ebe7da;
   --rule: #302f2d;
   --underline: #5f5d58;
-  --code-bg: #181817;
+  --code-bg: #0d0d0d;
 
   --moon-body: #eae3c2;
   --moon-crater: #c9c1a3;
@@ -37,7 +37,7 @@
   --line: #1b1b1b;
   --rule: #d8d2c4;
   --underline: #b9b2a3;
-  --code-bg: #f3efe4;
+  --code-bg: #f6f2e8;
 
   --moon-body: #f5efdb;
   --moon-crater: #dcd4b9;
@@ -637,12 +637,6 @@ body {
   content: none;
 }
 
-/* Code shows its characters as typed: no -> or != ligatures. */
-.prose :where(code, pre),
-.shiki {
-  font-variant-ligatures: none;
-}
-
 .prose :where(code):not(.shiki code) {
   font-weight: 400;
   font-size: 0.92em;
@@ -659,33 +653,38 @@ body {
   color: var(--muted);
 }
 
-/* Code blocks (Shiki, one palette per theme) */
+/* Code blocks (Shiki, one palette per theme): a fill, no border */
 .prose pre,
 .shiki {
   background: var(--code-bg) !important;
-  border: 1px solid var(--rule);
+  border: 0;
   border-radius: 0;
   padding: 0.9rem 1rem;
   margin: 1.4em 0;
   overflow-x: auto;
-  font-size: 13px;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
+/* A palette may also make a token italic or bold; that comes through variables too. */
 .shiki,
 .shiki span {
   color: var(--shiki-dark);
+  font-style: var(--shiki-dark-font-style, normal);
+  font-weight: var(--shiki-dark-font-weight, normal);
 }
 
 [data-theme='light'] .shiki,
 [data-theme='light'] .shiki span {
   color: var(--shiki-light);
+  font-style: var(--shiki-light-font-style, normal);
+  font-weight: var(--shiki-light-font-weight, normal);
 }
 
 .shiki code {
   counter-reset: step;
   counter-increment: step 0;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .shiki code .line::before {

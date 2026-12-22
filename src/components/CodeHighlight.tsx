@@ -9,16 +9,19 @@ interface CodeHighlightProps {
     language: string;
 }
 
+// The colours of code, one palette per site theme. Only the token colours are
+// used: the block's background comes from the site (--code-bg in globals.css).
+const THEMES = { dark: 'kanagawa-wave', light: 'kanagawa-lotus' } as const;
+
 // One highlighter for the whole page, created on first use.
 let highlighterPromise: ReturnType<typeof getHighlighter> | null = null;
 const loadHighlighter = () => {
     if (!highlighterPromise) {
         highlighterPromise = getHighlighter({
-            langs: [typeCLang as any, "typescript", "javascript", "c", "cpp", "json", "bash", "python"],
-            themes: ['vitesse-dark', 'vitesse-light'],
-            langAlias: {
-                "tc": "type-c"
-            }
+            // The Type-C grammar is named "tc"; posts may also write type-c or typec.
+            langs: [{ ...(typeCLang as any), aliases: ['type-c', 'typec'] }, "typescript", "javascript", "c", "cpp", "json", "bash", "python", "asm"],
+            themes: [THEMES.dark, THEMES.light],
+            langAlias: { nasm: 'asm' },
         });
     }
     return highlighterPromise;
@@ -38,7 +41,7 @@ const CodeHighlight: React.FC<CodeHighlightProps> = ({ code, language }) => {
                 // globals.css picks one from the site theme.
                 const html = highlighter.codeToHtml(activeCode, {
                     lang: language,
-                    themes: { dark: 'vitesse-dark', light: 'vitesse-light' },
+                    themes: THEMES,
                     defaultColor: false,
                 });
                 if (!cancelled) setHighlightedCode(html);
