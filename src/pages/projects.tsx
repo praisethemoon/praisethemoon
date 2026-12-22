@@ -1,7 +1,8 @@
 import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import HeroBanner from '@/components/HeroBanner';
+import Image from 'next/image';
+import PageHeader from '@/components/PageHeader';
 
 type Project = {
   name: string;
@@ -9,6 +10,7 @@ type Project = {
   description: string;
   href: string;
   external: boolean;
+  icon: string;
 };
 
 const projects: Project[] = [
@@ -19,6 +21,16 @@ const projects: Project[] = [
       'Type-C is a statically typed programming language designed for safe and efficient concurrent programming.',
     href: 'https://typec.sh',
     external: true,
+    icon: '/images/projects/type-c.png',
+  },
+  {
+    name: 'procode',
+    tagline: 'my toolkit for working with AI coding agents',
+    description:
+      'An edit recorder that saves every agent edit with its intent, a task and review board, and a local knowledge base with semantic search, all bundled as a VS Code extension.',
+    href: 'https://github.com/praisethemoon/procode',
+    external: true,
+    icon: '/images/projects/procode.png',
   },
   {
     name: 'MoonPiano',
@@ -27,44 +39,48 @@ const projects: Project[] = [
       'A piano practice app — MIDI in, instant feedback, no fuss.',
     href: 'https://moonpiano.io',
     external: true,
+    icon: '/images/projects/moonpiano.png',
   },
 ];
 
 const Projects: React.FC = () => {
   return (
-    <div className="starfield-bg min-h-[calc(100vh-4rem)]">
+    <>
       <Head>
         <title>praisethemoon — projects</title>
       </Head>
 
-      <HeroBanner title="Projects" subtitle="things I've made" />
+      <PageHeader title="Projects" subtitle="things I've made" />
 
-      <div className="max-w-3xl mx-auto px-6 pt-12 pb-24 space-y-6">
+      <div className="mt-10">
         {projects.map((p) => {
-          const inner = (
-            <div className="p-6 border border-moon-silver/20 hover:border-moon-glow/60 hover:bg-moon-dusk/40 transition-colors">
-              <div className="flex items-baseline gap-4 flex-wrap">
-                <h2 className="font-pixel text-4xl text-moon-glow">{p.name}</h2>
-                <span className="font-pixel text-moon-mist text-lg">{p.tagline}</span>
+          const host = p.href.replace(/^https?:\/\//, '');
+          return (
+            <article key={p.name} className="entry proj">
+              <Image className="picon" src={p.icon} alt="" width={128} height={128} />
+              <div className="pbody">
+                <div className="entry-head">
+                  <h2 className="entry-title">
+                    {p.external ? (
+                      <a href={p.href} target="_blank" rel="noreferrer" className="lk ext stretched">
+                        {p.name}
+                      </a>
+                    ) : (
+                      <Link href={p.href} className="lk stretched">
+                        {p.name}
+                      </Link>
+                    )}
+                  </h2>
+                  {p.external && <span className="dates">{host}</span>}
+                </div>
+                <p className="company">{p.tagline}</p>
+                <p>{p.description}</p>
               </div>
-              <p className="mt-3 text-moon-silver/85 leading-relaxed">{p.description}</p>
-              <div className="mt-4 font-pixel text-moon-mist text-base">
-                {p.href.replace(/^https?:\/\//, '')} →
-              </div>
-            </div>
-          );
-          return p.external ? (
-            <a key={p.name} href={p.href} target="_blank" rel="noreferrer" className="block">
-              {inner}
-            </a>
-          ) : (
-            <Link key={p.name} href={p.href} className="block">
-              {inner}
-            </Link>
+            </article>
           );
         })}
       </div>
-    </div>
+    </>
   );
 };
 

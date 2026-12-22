@@ -12,20 +12,17 @@ const Custom404: React.FC = () => {
         <title>404 — lost on a different hill</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <div className="relative w-full min-h-screen h-screen overflow-hidden bg-moon-deep">
+      {/* The pixel-art night stays dark in both themes. */}
+      <div className="night" data-theme="dark">
         <Moon404Scene />
-        <div className="relative z-10 flex flex-col items-center justify-center h-screen px-6 text-center">
-          <h1 className="font-pixel text-moon-glow text-8xl md:text-[10rem] leading-none drop-shadow-[0_0_18px_rgba(255,248,214,0.25)]">
-            404
-          </h1>
-          <p className="mt-2 font-pixel text-moon-mist text-2xl md:text-3xl">
-            — lost on a different hill —
-          </p>
-          <p className="mt-6 max-w-md text-moon-silver/80">
+        <div className="night-copy">
+          <h1 className="title text-[6rem] md:text-[9rem] leading-none">404</h1>
+          <p className="role">— lost on a different hill —</p>
+          <p className="mt-6 max-w-md">
             This page isn&apos;t where I left it. Or maybe it never was. Either
             way, you&apos;ve wandered off the path.
           </p>
-          <Link href="/" className="mt-10 btn-pixel">
+          <Link href="/" className="lk mt-10">
             ← back home
           </Link>
         </div>

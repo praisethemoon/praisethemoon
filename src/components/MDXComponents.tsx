@@ -16,10 +16,10 @@ const P: React.FC<React.HTMLAttributes<HTMLParagraphElement>> = (props) => <p cl
 const UL: React.FC<React.HTMLAttributes<HTMLUListElement>> = (props) => <ul className="list-disc pl-5 mb-2" {...props} />;
 const LI: React.FC<React.HTMLAttributes<HTMLLIElement>> = (props) => <li {...props} />;
 const A: React.FC<React.AnchorHTMLAttributes<HTMLAnchorElement>> = ({ href, children, ...props }) => (
-    <Link href={href || ''} className="text-blue-600 hover:text-blue-800 visited:text-purple-600" {...props}>{children}</Link>
+    <Link href={href || ''} {...props}>{children}</Link>
 );
 const Table: React.FC<React.HTMLAttributes<HTMLTableElement>> = (props) => (
-  <div className='overflow-x-auto'><table  className="table table-xs" {...props} /></div>
+  <div className='overflow-x-auto'><table {...props} /></div>
 );
 
 const Thead: React.FC<React.HTMLAttributes<HTMLTableSectionElement>> = (props) => (
@@ -41,7 +41,7 @@ const Th: React.FC<React.HTMLAttributes<HTMLTableHeaderCellElement>> = (props) =
 const Td: React.FC<React.HTMLAttributes<HTMLTableDataCellElement>> = (props) => (
   <td className="px-6 py-4 whitespace-nowrap" {...props} />
 );
-const InlineCode: React.FC<React.HTMLAttributes<HTMLElement>> = (props) => <span className="badge badge-neutral" {...props} />;
+const InlineCode: React.FC<React.HTMLAttributes<HTMLElement>> = (props) => <code {...props} />;
 const blockAsCode = (props: React.HTMLAttributes<HTMLPreElement>) => <CodeHighlight code={props.children as any} language='typescript' />;
   
 

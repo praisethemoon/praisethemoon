@@ -5,43 +5,65 @@ import fs from 'fs';
 import path from 'path';
 import MDXComponents from '@/components/MDXComponents';
 import Link from 'next/link';
-import { FaRegNewspaper } from 'react-icons/fa';
-import { HiOutlineDocumentText } from 'react-icons/hi';
 import { useEffect, useRef } from 'react';
 import matter from 'gray-matter';
 import GistEmbed from '@/components/GistEmbed';
+import postComponents from '@/components/posts';
 import remarkGfm from 'remark-gfm';
 import Head from 'next/head'
-import HeroBanner from '@/components/HeroBanner';
+import PageHeader from '@/components/PageHeader';
+import MoonIcon from '@/components/MoonIcon';
+import { readingMinutes } from '@/lib/posts';
+import { moonOnDay } from '@/lib/astro';
+import { useTheme, type Theme } from '@/lib/theme';
 
 
 // Define the path to your posts directory
 const postsDirectory = path.join(process.cwd(), 'posts');
 
+const UTTERANCES_ORIGIN = 'https://utteranc.es';
+const utterancesTheme = (theme: Theme) => (theme === 'light' ? 'github-light' : 'photon-dark');
+
 const UtterancesComments = () => {
     const ref = useRef<HTMLDivElement>(null);
-  
+    const theme = useTheme();
+    const themeRef = useRef(theme);
+    themeRef.current = theme;
+
+    // Load the widget once, in whichever theme is active when it loads.
     useEffect(() => {
-      const script = document.createElement('script');
-  
-      const config = {
-        src: 'https://utteranc.es/client.js',
-        repo: 'praisethemoon/blog',
-        'issue-term': 'pathname',
-        theme: 'photon-dark',
-        crossOrigin: 'anonymous',
-        defer: true,
-      };
-  
-      Object.entries(config).forEach(([key, value]) => {
-        script.setAttribute(key, value as string);
-      });
-  
-      setTimeout(() => {
-        ref.current?.append(script);
+      const container = ref.current;
+      const timer = setTimeout(() => {
+        const script = document.createElement('script');
+        const config = {
+          src: `${UTTERANCES_ORIGIN}/client.js`,
+          repo: 'praisethemoon/blog',
+          'issue-term': 'pathname',
+          theme: utterancesTheme(themeRef.current),
+          crossOrigin: 'anonymous',
+          defer: true,
+        };
+        Object.entries(config).forEach(([key, value]) => {
+          script.setAttribute(key, value as string);
+        });
+        container?.append(script);
       }, 300);
+
+      return () => {
+        clearTimeout(timer);
+        container?.replaceChildren();
+      };
     }, []);
-  
+
+    // Follow the site theme when it is switched afterwards.
+    useEffect(() => {
+      const frame = ref.current?.querySelector<HTMLIFrameElement>('iframe.utterances-frame');
+      frame?.contentWindow?.postMessage(
+        { type: 'set-theme', theme: utterancesTheme(theme) },
+        UTTERANCES_ORIGIN,
+      );
+    }, [theme]);
+
     return <div ref={ref} />;
   };
 
@@ -58,7 +80,7 @@ const UtterancesComments = () => {
     const mdxSource = await serialize(content, {
         // Configuration for MDX serialization
         mdxOptions: {
-            remarkPlugins: [remarkGfm], // Use remarkGfm for GitHub Flavored Markdown
+            remarkPlugins: [remarkGfm], // GitHub Flavored Markdown
             // Add other configurations or plugins if needed
         },
     });
@@ -70,6 +92,9 @@ const UtterancesComments = () => {
         props: {
             source: mdxSource,
             meta, // Pass the post metadata directly
+            slug,
+            minutes: readingMinutes(content),
+            moon: moonOnDay(String(meta.date)).phase,
         },
     };
 };
@@ -84,54 +109,44 @@ export const getStaticPaths: GetStaticPaths = async () => {
     return { paths, fallback: false };
 };
 
-const PostPage = ({ source, meta }: any) => {
+const PostPage = ({ source, meta, slug, minutes, moon }: any) => {
     return (
-        <div className="starfield-bg">
+        <>
             <Head>
                 <title>{meta.title}</title>
             </Head>
 
-            <HeroBanner title={meta.title} subtitle={meta.date}>
+            <PageHeader
+                title={meta.title}
+                subtitle={`${meta.date} · ${minutes} min read`}
+                icon={<MoonIcon date={String(meta.date)} phase={moon} craters />}
+                before={
+                    <nav className="crumbs" aria-label="Breadcrumb">
+                        <Link href="/blog">blog</Link>
+                        <span aria-hidden="true">/</span>
+                        <span>{meta.title}</span>
+                    </nav>
+                }
+            >
                 {meta.tags && meta.tags.length > 0 && (
-                    <div className="mt-4 flex flex-wrap justify-center gap-2">
-                        {meta.tags.map((tag: string) => (
-                            <span key={tag} className="font-pixel text-sm px-2 py-0.5 border border-moon-silver/30 text-moon-mist bg-moon-deep/40 backdrop-blur-sm">
-                                {tag}
-                            </span>
-                        ))}
-                    </div>
+                    <p className="kw mt-2">{meta.tags.join(', ')}</p>
                 )}
-                <nav className="mt-4 font-pixel text-base text-moon-mist flex items-center justify-center gap-2">
-                    <Link href="/blog" className="hover:text-moon-glow inline-flex items-center gap-1">
-                        <FaRegNewspaper /> blog
-                    </Link>
-                    <span>/</span>
-                    <span className="inline-flex items-center gap-1 text-moon-silver">
-                        <HiOutlineDocumentText /> {meta.title}
-                    </span>
-                </nav>
-            </HeroBanner>
+            </PageHeader>
 
-            <article className="max-w-3xl mx-auto px-6 pt-12 pb-24">
-                <div className="prose prose-invert lg:prose-md mx-auto">
-                    <MDXRemote {...source} components={{ GistEmbed, ...MDXComponents }} />
-                </div>
+            <article className="prose mt-10">
+                <MDXRemote {...source} components={{ GistEmbed, ...MDXComponents, ...(postComponents[slug] ?? {}) }} />
             </article>
 
-            <section className="border-t border-moon-silver/10 bg-moon-night/40 py-12 px-6">
-                <div className="max-w-3xl mx-auto">
-                    <UtterancesComments />
-                </div>
+            <section className="mt-16 pt-8 border-t border-rule">
+                <UtterancesComments />
             </section>
 
-            <section className="py-10 px-6 text-center">
-                <p className="max-w-3xl mx-auto text-sm text-moon-mist/80">
-                    Articles written in this blog are my own opinions and do not reflect the views of my employer.
-                    Content is original unless stated otherwise, and licensed CC BY 4.0. Some passages may be
-                    AI-polished for clarity.
-                </p>
-            </section>
-        </div>
+            <p className="note mt-10">
+                Articles written in this blog are my own opinions and do not reflect the views of my employer.
+                Content is original unless stated otherwise, and licensed CC BY 4.0. Some passages may be
+                AI-polished for clarity.
+            </p>
+        </>
     );
 };
 

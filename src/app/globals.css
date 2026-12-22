@@ -1,109 +1,949 @@
-/* styles/globals.css */
+@import './fonts.css';
 @import 'tailwindcss/base';
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
-@import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400..700&family=VT323&family=Press+Start+2P&family=Inter:wght@400;500;600&display=swap');
 
-html,
+/* ------------------------------------------------------------------
+   Theme tokens. Dark is the default; light is the paper of the CV.
+   The theme is the data-theme attribute on <html> (see _document.tsx).
+   ------------------------------------------------------------------ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --font-mono: 'Maple Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --bg: #0f0f0f;
+  --ink: #ebe7da;
+  --muted: #9a9892;
+  --line: #ebe7da;
+  --rule: #302f2d;
+  --underline: #5f5d58;
+  --code-bg: #181817;
+
+  --moon-body: #eae3c2;
+  --moon-crater: #c9c1a3;
+  --moon-dark: #2a2926;
+  --moon-rim: transparent;
+  --halo-fill: #fff8d6;
+  --halo-stroke: none;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #fbf8f1;
+  --ink: #1b1b1b;
+  --muted: #6d6a62;
+  --line: #1b1b1b;
+  --rule: #d8d2c4;
+  --underline: #b9b2a3;
+  --code-bg: #f3efe4;
+
+  --moon-body: #f5efdb;
+  --moon-crater: #dcd4b9;
+  --moon-dark: #cbc4b0;
+  --moon-rim: #1b1b1b;
+  --halo-fill: none;
+  --halo-stroke: #1b1b1b;
+}
+
+html {
+  font-size: 15px;
+  background: var(--bg);
+}
+
 body {
-  background: #070912;
-  color: #e8e6d8;
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-h1, h2, h3, h4 {
-  font-family: 'VT323', ui-monospace, monospace;
-  letter-spacing: 0.02em;
+::selection {
+  background: var(--ink);
+  color: var(--bg);
 }
 
-.font-pixel {
-  font-family: 'VT323', ui-monospace, monospace;
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
 }
 
-.font-pixel-title {
-  font-family: 'Press Start 2P', 'VT323', monospace;
+/* ------------------------------------------------------------------
+   Page frame: main column + side column, split by a hairline (the CV).
+   ------------------------------------------------------------------ */
+.frame {
+  max-width: 1080px;
+  min-height: 100vh;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
 }
 
-/* Pixel-perfect rendering for any <img> / <canvas> meant to look pixelated */
-.pixelated {
-  image-rendering: pixelated;
-  image-rendering: -moz-crisp-edges;
-  image-rendering: crisp-edges;
+.main {
+  min-width: 0;
+  padding: 4.25rem 3rem 5rem 2.5rem;
 }
 
-/* Faint static starfield for inner pages, layered behind content */
-.starfield-bg {
-  background-color: #070912;
-  background-image:
-    radial-gradient(1px 1px at 20% 30%, rgba(232, 230, 216, 0.7), transparent 60%),
-    radial-gradient(1px 1px at 70% 80%, rgba(232, 230, 216, 0.6), transparent 60%),
-    radial-gradient(1px 1px at 40% 60%, rgba(232, 230, 216, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 85% 20%, rgba(232, 230, 216, 0.8), transparent 60%),
-    radial-gradient(1px 1px at 15% 75%, rgba(232, 230, 216, 0.5), transparent 60%),
-    radial-gradient(1px 1px at 60% 15%, rgba(232, 230, 216, 0.6), transparent 60%),
-    radial-gradient(1px 1px at 30% 90%, rgba(232, 230, 216, 0.4), transparent 60%),
-    radial-gradient(1px 1px at 95% 55%, rgba(232, 230, 216, 0.5), transparent 60%);
-  background-size: 100% 100%;
+/* Wide screens have room for a wider side column, and so a larger chart. */
+@media (min-width: 1400px) {
+  .frame {
+    max-width: 1180px;
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
 }
 
-code {
+.side {
+  border-left: 1px solid var(--rule);
+  font-size: 0.87rem;
+}
+
+.side-inner {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 2.25rem 1.5rem 1.75rem 2rem;
+}
+
+.side section + section,
+.side nav + nav,
+.side nav + section {
+  margin-top: 1.6rem;
+}
+
+.side ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.side li {
+  margin-bottom: 0.3rem;
+}
+
+.side a,
+.linkgrid a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55em;
+  color: var(--muted);
+  transition: color 0.12s ease;
+}
+
+.side a:hover,
+.side a[aria-current='page'],
+.linkgrid a:hover {
+  color: var(--ink);
+}
+
+.side a[aria-current='page'] {
+  font-weight: 700;
+}
+
+.ic {
+  width: 1.1em;
+  height: 1.1em;
+  flex: none;
+  color: var(--ink);
+}
+
+/* The chart runs the full width of the side column, past its text margins. */
+.side-moon {
+  display: block !important;
+  margin: -0.75rem -0.75rem 0.5rem -1.25rem;
+}
+
+/* The moon's numbers, under its chart. */
+.moon-meta {
+  min-height: 3.2em;
+  margin-bottom: 1.6rem;
+  color: var(--muted);
+  text-align: center;
+  line-height: 1.6;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.moon-meta.is-on {
+  opacity: 1;
+}
+
+.side-foot {
+  margin-top: auto;
+  padding-top: 2rem;
+}
+
+.site-foot {
+  display: none;
+}
+
+/* ------------------------------------------------------------------
+   Type, straight from the CV.
+   ------------------------------------------------------------------ */
+.page-head {
+  margin-bottom: 1.75rem;
+}
+
+.page-head h1,
+.title {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+}
+
+.title--cover {
+  font-size: clamp(2.5rem, 8.5vw, 4.5rem);
+}
+
+.role {
+  font-style: italic;
+  font-size: 1.18rem;
+  margin-top: 0.35rem;
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6em;
+  color: var(--muted);
+  font-size: 0.87rem;
+  margin-bottom: 0.9rem;
+}
+
+.crumbs a:hover {
+  color: var(--ink);
+}
+
+.sec,
+.side h2 {
+  font-size: 0.93rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  margin: 2.25rem 0 0.9rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.side h2 {
+  font-size: 0.8rem;
+  margin: 0 0 0.6rem;
+}
+
+/* Shell commands as section titles: keep their case. */
+.sec--cmd {
+  text-transform: none;
+}
+
+.sec--cmd .prompt {
+  color: var(--muted);
+  margin-right: 0.6em;
+}
+
+.entry {
+  position: relative;
+  margin-bottom: 1.5rem;
+}
+
+.entry-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.entry-title {
+  font-size: 1.07rem;
+  font-weight: 700;
+}
+
+/* One-line entries (home page lists): title and date only. */
+.entry--row {
+  margin-bottom: 0.55rem;
+}
+
+.entry--row .stretched::before {
+  inset: -0.25rem -0.75rem;
+}
+
+.dates {
+  color: var(--muted);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.company {
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+}
+
+.kw {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+/* Underlined link, the CV's a.lk. Add .ext for the outbound arrow. */
+.lk {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.12s ease;
+}
+
+.lk:hover {
+  text-decoration-color: var(--ink);
+}
+
+.ext::after {
+  content: '';
+  display: inline-block;
+  width: 0.62em;
+  height: 0.62em;
+  margin-left: 0.4em;
+  background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8.5l7-7M3.5 1.5h5v5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 8.5l7-7M3.5 1.5h5v5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* Makes a whole .entry clickable through its title link. */
+.stretched::before {
+  content: '';
+  position: absolute;
+  inset: -0.6rem -0.75rem;
+}
+
+.entry:has(.stretched:hover) .entry-title {
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-underline-offset: 3px;
+}
+
+/* The CV's contact grid. */
+.linkgrid {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  column-gap: 3rem;
+  row-gap: 0.3rem;
+}
+
+.proj {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.proj .pbody {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A long address drops under the name instead of pushing the page wide. */
+.proj .entry-head {
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.proj .dates {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picon {
+  width: 3rem;
+  height: 3rem;
+  flex: none;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  margin-top: 0.3rem;
+}
+
+/* ------------------------------------------------------------------
+   Theme switch
+   ------------------------------------------------------------------ */
+.theme-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  color: var(--muted);
+}
+
+.theme-switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--muted);
+  transition: color 0.12s ease;
+}
+
+/* The icon takes its button's colour, so the unselected one stays muted. */
+.theme-switch .ic {
+  color: currentColor;
+}
+
+.theme-switch button:hover {
+  color: var(--ink);
+}
+
+[data-theme='dark'] .theme-switch button[data-opt='dark'],
+[data-theme='light'] .theme-switch button[data-opt='light'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+[data-theme='dark'] .theme-switch button[data-opt='dark'] span,
+[data-theme='light'] .theme-switch button[data-opt='light'] span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------
+   The moon
+   ------------------------------------------------------------------ */
+.moon {
+  display: block;
+  overflow: visible;
+  max-width: none;
+}
+
+.moon-body {
+  fill: var(--moon-body);
+}
+
+.moon-craters circle {
+  fill: var(--moon-crater);
+}
+
+/* The unlit part. On the big moon it fades in once today's phase is known. */
+.moon-dark {
+  fill: var(--moon-dark);
+  transition: opacity 0.8s ease;
+}
+
+.moon-rim {
+  fill: none;
+  stroke: var(--moon-rim);
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* The chart around the site's moon (src/components/Moon.tsx). Its rings lie
+   in a tilted plane: the far half is drawn faint, behind the moon, and the
+   near half bright, in front of it. */
+.chart-line,
+.chart-orbit {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-orbit {
+  stroke-width: 1.4px;
+}
+
+.chart-far .chart-line {
+  opacity: 0.3;
+}
+
+.chart-far .chart-orbit {
+  opacity: 0.4;
+}
+
+.chart-far .chart-on,
+.chart-far .chart-off {
+  opacity: 0.6;
+}
+
+.chart-near .chart-line {
+  opacity: 0.85;
+}
+
+/* On paper the glow would be plain circles, which fight the tilted rings. */
+[data-theme='light'] .moon-halo {
+  display: none;
+}
+
+/* Under each near line, so it stays readable where it crosses the moon. */
+.chart-casing {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-on {
+  fill: var(--ink);
+}
+
+.chart-off {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-dot {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 1.5px;
+}
+
+/* What depends on the time fades in once it is known. */
+.chart-live {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+
+.chart-live.is-on {
+  opacity: 1;
+}
+
+/* A small moon in front of a post's title: the phase on the day it was published. */
+.moon-icon {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.14em;
+}
+
+.moon-icon-rim {
+  fill: none;
+  stroke: var(--muted);
+  stroke-opacity: 0.6;
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Title with a moon in front: the text wraps beside the moon, not under it,
+   and the title keeps its own baseline for the date next to it. */
+.with-moon {
+  position: relative;
+  padding-left: 1.5em;
+}
+
+.with-moon .moon-icon {
+  position: absolute;
+  left: 0;
+  top: 0.3em;
+}
+
+.page-head h1.with-moon {
+  padding-left: 1em;
+}
+
+.page-head h1.with-moon .moon-icon {
+  width: 0.7em;
+  height: 0.7em;
+  top: 0.21em;
+}
+
+.moon-halo circle {
+  fill: var(--halo-fill);
+  fill-opacity: var(--fo);
+  stroke: var(--halo-stroke);
+  stroke-opacity: var(--so);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ------------------------------------------------------------------
+   Blog posts (Tailwind typography, re-inked)
+   ------------------------------------------------------------------ */
+.prose {
+  --tw-prose-body: var(--ink);
+  --tw-prose-headings: var(--ink);
+  --tw-prose-lead: var(--ink);
+  --tw-prose-links: var(--ink);
+  --tw-prose-bold: var(--ink);
+  --tw-prose-counters: var(--muted);
+  --tw-prose-bullets: var(--muted);
+  --tw-prose-hr: var(--rule);
+  --tw-prose-quotes: var(--ink);
+  --tw-prose-quote-borders: var(--rule);
+  --tw-prose-captions: var(--muted);
+  --tw-prose-code: var(--ink);
+  --tw-prose-pre-code: var(--ink);
+  --tw-prose-pre-bg: var(--code-bg);
+  --tw-prose-th-borders: var(--line);
+  --tw-prose-td-borders: var(--rule);
+  max-width: none;
+  font-size: 1rem;
+  line-height: 1.7;
+  /* A bare URL or other long word wraps instead of widening the page. */
+  overflow-wrap: break-word;
+}
+
+.prose :where(h1, h2, h3, h4) {
+  font-weight: 700;
+}
+
+.prose :where(h1) {
+  font-size: 1.6rem;
+  letter-spacing: -0.02em;
+}
+
+.prose :where(h2) {
+  font-size: 0.93rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  line-height: 1.5;
+  margin-top: 2.6em;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.prose :where(h3) {
+  font-size: 1.07rem;
+}
+
+.prose :where(h4) {
+  font-style: italic;
+  font-weight: 400;
+}
+
+.prose :where(a) {
+  font-weight: inherit;
+  text-decoration-color: var(--underline);
+  text-underline-offset: 3px;
+}
+
+.prose :where(a):hover {
+  text-decoration-color: var(--ink);
+}
+
+.prose :where(code)::before,
+.prose :where(code)::after {
+  content: none;
+}
+
+/* Code shows its characters as typed: no -> or != ligatures. */
+.prose :where(code, pre),
+.shiki {
+  font-variant-ligatures: none;
+}
+
+.prose :where(code):not(.shiki code) {
+  font-weight: 400;
+  font-size: 0.92em;
+  padding: 0.1em 0.35em;
+  background: var(--code-bg);
+  border: 1px solid var(--rule);
+}
+
+.prose :where(blockquote) {
+  font-weight: 400;
+}
+
+.prose :where(th) {
+  color: var(--muted);
+}
+
+/* Code blocks (Shiki, one palette per theme) */
+.prose pre,
+.shiki {
+  background: var(--code-bg) !important;
+  border: 1px solid var(--rule);
+  border-radius: 0;
+  padding: 0.9rem 1rem;
+  margin: 1.4em 0;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.shiki,
+.shiki span {
+  color: var(--shiki-dark);
+}
+
+[data-theme='light'] .shiki,
+[data-theme='light'] .shiki span {
+  color: var(--shiki-light);
+}
+
+.shiki code {
   counter-reset: step;
   counter-increment: step 0;
   font-size: 13px;
 }
 
-code .line::before {
+.shiki code .line::before {
   content: counter(step);
   counter-increment: step;
   width: 1rem;
   margin-right: 1.5rem;
   display: inline-block;
   text-align: right;
-  color: rgba(115, 138, 148, .4);
+  color: var(--muted);
+  opacity: 0.55;
 }
 
-.dancing-script-moon {
-  font-family: "Dancing Script", cursive;
-  font-optical-sizing: auto;
-  font-weight: 400;
-  font-style: normal;
+/* ------------------------------------------------------------------
+   Diagrams (drawing kit in src/components/diagrams, each post's own in
+   src/components/posts/<post>): inline SVG drawn with theme tokens,
+   so they follow dark / light like the rest of the page.
+   ------------------------------------------------------------------ */
+.diagram {
+  margin: 2.2em 0;
 }
 
-/* Pixel-styled link / button — subtle border, no rounded corners */
-.btn-pixel {
-  font-family: 'VT323', monospace;
-  font-size: 1.25rem;
-  padding: 0.4rem 1rem;
-  border: 1px solid rgba(232, 230, 216, 0.4);
-  background: rgba(10, 14, 31, 0.55);
-  color: #e8e6d8;
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+/* Too detailed to shrink onto a phone: scroll sideways there instead. */
+.diagram-scroll {
+  overflow-x: auto;
 }
 
-.btn-pixel:hover {
-  border-color: #fff8d6;
-  color: #fff8d6;
-  background: rgba(26, 31, 58, 0.7);
+.diagram svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+  font-family: var(--font-mono);
+  font-variant-ligatures: none;
 }
 
-.prose {
-  color: #e8e6d8;
+.diagram figcaption {
+  margin-top: 0.9em;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
 }
-.prose h1, .prose h2, .prose h3, .prose h4 {
-  color: #fff8d6;
-  font-family: 'VT323', monospace;
+
+.dg-box {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25px;
 }
-.prose a {
-  color: #9aa7c7;
+
+.dg-paper {
+  fill: var(--bg);
 }
-.prose a:hover {
-  color: #fff8d6;
+
+.dg-dashed {
+  stroke: var(--muted);
+  stroke-dasharray: 4 4;
 }
-.prose code {
-  color: #fff8d6;
+
+.dg-line {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1.25px;
 }
-.prose strong {
-  color: #fff8d6;
+
+.dg-used {
+  fill: var(--rule);
+}
+
+.dg-kept {
+  fill: var(--ink);
+}
+
+/* Lettering on a filled shape, and digits that should stand out. */
+.dg-text.dg-on-ink,
+.dg-small.dg-on-ink {
+  fill: var(--bg);
+}
+
+.dg-strong {
+  font-weight: 700;
+}
+
+.dg-thin {
+  stroke-width: 1px;
+}
+
+.dg-arrow,
+.dg-head {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.25px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dg-text {
+  fill: var(--ink);
+  font-size: 13px;
+}
+
+.dg-small {
+  fill: var(--muted);
+  font-size: 11.5px;
+}
+
+.dg-ink {
+  fill: var(--ink);
+}
+
+.dg-cap {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+
+/* ------------------------------------------------------------------
+   404 keeps the pixel-art night, whatever the theme.
+   ------------------------------------------------------------------ */
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+.night {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #070912;
+  color: var(--ink);
+}
+
+.night-copy {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------
+   Small screens: the side column becomes a bar on top.
+   ------------------------------------------------------------------ */
+@media (max-width: 880px) {
+  .frame {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .main {
+    flex: 1;
+    padding: 2rem 1.25rem 3rem;
+  }
+
+  .side {
+    order: -1;
+    border-left: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .side-inner {
+    position: static;
+    min-height: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.9rem;
+    padding: 0.7rem 1.25rem;
+  }
+
+  /* Headings go; the outbound links and the legal link move to the footer. */
+  .side h2,
+  .side-foot,
+  .side nav[aria-label='Elsewhere'] {
+    display: none;
+  }
+
+  .side section + section,
+  .side nav + nav,
+  .side nav + section {
+    margin-top: 0;
+  }
+
+  .side ul {
+    display: flex;
+    gap: 0.9rem;
+  }
+
+  .side li {
+    margin: 0;
+  }
+
+  /* Only the disc fits in the bar: hide the chart and pull its empty area back in. */
+  .side-moon {
+    width: 97px;
+    margin: -10px -28px -10px -31px;
+  }
+
+  .moon-meta {
+    display: none;
+  }
+
+  .side-moon .moon-halo,
+  .side-moon .moon-chart {
+    display: none;
+  }
+
+  /* The bar has no room for more: the moon is the way home, and labels do without icons. */
+  .side .nav-home,
+  .side nav[aria-label='Pages'] .ic,
+  .side-theme .ic {
+    display: none;
+  }
+
+  .side-theme {
+    margin-left: auto;
+  }
+
+  .site-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1rem 1.25rem 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 0.87rem;
+    color: var(--muted);
+  }
+
+  .site-foot nav {
+    display: flex;
+    gap: 1.1rem;
+  }
+
+  .site-foot .ic {
+    width: 1.25em;
+    height: 1.25em;
+  }
+
+  /* The landing page already lists every link. */
+  .frame--home .site-foot nav {
+    display: none;
+  }
+
+  .linkgrid {
+    column-gap: 1.75rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .linkgrid {
+    grid-auto-flow: row;
+    grid-template-rows: none;
+  }
 }

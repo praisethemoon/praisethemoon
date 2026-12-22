@@ -1,25 +1,20 @@
 import React from 'react';
 import Head from 'next/head';
-import HeroBanner from '@/components/HeroBanner';
+import PageHeader from '@/components/PageHeader';
 
 const Impressum: React.FC = () => {
   return (
-    <div className="starfield-bg min-h-[calc(100vh-4rem)]">
+    <>
       <Head>
         <title>Impressum</title>
       </Head>
 
-      <HeroBanner title="Impressum" subtitle="legal notice" />
+      <PageHeader title="Impressum" subtitle="legal notice" />
 
-      <article
-        lang="de"
-        className="max-w-2xl mx-auto px-6 pt-16 pb-24 text-moon-silver/90 text-lg leading-relaxed"
-      >
+      <article lang="de">
         <section>
-          <h2 className="font-pixel text-2xl md:text-3xl mb-3 text-moon-glow">
-            Angaben gemäß § 5 DDG
-          </h2>
-          <address className="not-italic border-l border-moon-silver/15 pl-4">
+          <h2 className="sec">Angaben gemäß § 5 DDG</h2>
+          <address className="not-italic">
             Soulaymen Chouri
             <br />
             c/o Autorenglück #72246
@@ -32,19 +27,17 @@ const Impressum: React.FC = () => {
           </address>
         </section>
 
-        <section className="mt-12">
-          <h2 className="font-pixel text-2xl md:text-3xl mb-3 text-moon-glow">
-            Kontakt
-          </h2>
-          <p className="border-l border-moon-silver/15 pl-4">
+        <section>
+          <h2 className="sec">Kontakt</h2>
+          <p>
             E-Mail:{' '}
-            <a href="mailto:doit@praisethemoon.org" className="underline hover:text-moon-glow">
+            <a href="mailto:doit@praisethemoon.org" className="lk">
               doit@praisethemoon.org
             </a>
           </p>
         </section>
       </article>
-    </div>
+    </>
   );
 };
 

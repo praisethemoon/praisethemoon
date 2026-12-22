@@ -1,69 +1,119 @@
 import React from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
-import { FaGithub, FaLinkedin, FaYoutube } from 'react-icons/fa';
+import { contact, elsewhere, pages } from '@/lib/site';
+import { getAllPosts } from '@/lib/posts';
+import { CHANNEL_URL, getLatestVideos, videoUrl, type Video } from '@/lib/videos';
 
-const MoonScene = dynamic(() => import('../components/MoonScene'), { ssr: false });
+const LATEST = 3;
 
-const YOUTUBE_URL = 'https://www.youtube.com/@moon-writes-code';
+type LatestPost = {
+  name: string;
+  title: string;
+  date: string;
+};
 
-const Landing: React.FC = () => {
+type LandingProps = {
+  posts: LatestPost[];
+  videos: Video[];
+};
+
+const Landing: React.FC<LandingProps> = ({ posts, videos }) => {
   return (
     <>
       <Head>
         <title>praisethemoon</title>
         <meta name="description" content="moon — a quiet hill, a louder sky." />
       </Head>
-      <div className="relative w-full min-h-screen h-screen overflow-hidden bg-moon-deep">
-        <MoonScene />
-        <div className="relative z-10 flex flex-col items-center justify-center h-screen px-6 text-center">
-          <h1 className="font-pixel text-moon-glow text-7xl md:text-9xl drop-shadow-[0_0_18px_rgba(255,248,214,0.25)] leading-none">
-            praisethemoon
-          </h1>
-          <p className="mt-2 font-pixel text-moon-mist text-2xl md:text-3xl">
-            — call me moon —
+
+      <header>
+        <h1 className="title title--cover">praisethemoon</h1>
+        <p className="role">— call me moon —</p>
+      </header>
+
+      <p className="mt-6 max-w-xl">
+        I am busy creating things, so feel free to look around.
+      </p>
+
+      <nav className="linkgrid mt-8" aria-label="Site">
+        {pages.map((p) => (
+          <Link key={p.href} href={p.href}>
+            {p.icon}
+            {p.label}
+          </Link>
+        ))}
+        <a href={contact.href}>
+          {contact.icon}
+          {contact.label}
+        </a>
+        {elsewhere.map((l) => (
+          <a key={l.href} href={l.href} target="_blank" rel="noreferrer" aria-label={l.label}>
+            {l.icon}
+            {l.handle}
+          </a>
+        ))}
+      </nav>
+
+      {posts.length > 0 && (
+        <section className="mt-12">
+          <h2 className="sec">Latest posts</h2>
+          {posts.map((post) => (
+            <article key={post.name} className="entry entry--row">
+              <div className="entry-head">
+                <h3 className="entry-title">
+                  <Link href={`/blog/${post.name}`} className="stretched">
+                    {post.title}
+                  </Link>
+                </h3>
+                <time className="dates" dateTime={post.date}>
+                  {post.date}
+                </time>
+              </div>
+            </article>
+          ))}
+          <p className="mt-4">
+            <Link href="/blog" className="lk">
+              All posts
+            </Link>
           </p>
-          <p className="mt-6 max-w-xl text-moon-silver/80 text-base md:text-lg">
-            I am busy creating things, so feel free to look around.
+        </section>
+      )}
+
+      {videos.length > 0 && (
+        <section>
+          <h2 className="sec">Latest videos</h2>
+          {videos.map((video) => (
+            <article key={video.id} className="entry entry--row">
+              <div className="entry-head">
+                <h3 className="entry-title">
+                  <a href={videoUrl(video.id)} target="_blank" rel="noreferrer" className="stretched">
+                    {video.title}
+                  </a>
+                </h3>
+                <time className="dates" dateTime={video.published}>
+                  {video.published}
+                </time>
+              </div>
+            </article>
+          ))}
+          <p className="mt-4">
+            <a href={CHANNEL_URL} target="_blank" rel="noreferrer" className="lk ext">
+              All videos
+            </a>
           </p>
-          <nav className="mt-10 flex flex-wrap items-center justify-center gap-3 md:gap-4">
-            <Link href="/blog" className="btn-pixel">Blog</Link>
-            <Link href="/projects" className="btn-pixel">Projects</Link>
-            <Link href="/about" className="btn-pixel">About</Link>
-            <a href="mailto:doit@praisethemoon.org" className="btn-pixel">Contact</a>
-            <a
-              href="https://github.com/praisethemoon"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="GitHub"
-              className="btn-pixel !px-3"
-            >
-              <FaGithub size={20} />
-            </a>
-            <a
-              href="https://linkedin.com/in/praisethemoon"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="LinkedIn"
-              className="btn-pixel !px-3"
-            >
-              <FaLinkedin size={20} />
-            </a>
-            <a
-              href={YOUTUBE_URL}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="YouTube"
-              className="btn-pixel !px-3"
-            >
-              <FaYoutube size={20} />
-            </a>
-          </nav>
-        </div>
-      </div>
+        </section>
+      )}
     </>
   );
 };
+
+export async function getStaticProps(): Promise<{ props: LandingProps }> {
+  const posts = getAllPosts()
+    .slice(0, LATEST)
+    .map(({ name, title, date }) => ({ name, title, date }));
+  const videos = await getLatestVideos(LATEST);
+
+  return { props: { posts, videos } };
+}
 
 export default Landing;

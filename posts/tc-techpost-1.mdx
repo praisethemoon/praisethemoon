@@ -1,0 +1,341 @@
+---
+title: "Type-C Deep Dive: Garbage Collection and Concurrency"
+date: "2026-12-22"
+published: false
+
+tags:
+- Type-C
+- Type-V
+- GC
+- Concurrency
+---
+Been a while! Type-C has gone through a lot of changes since my last post, and I wanted to give an update on what's happening behind the scenes.
+This post covers primarily Garbage Collection and Concurrency, and how they work together in Type-C.
+{/* excerpt */}
+
+2 years, with no posts? 
+Well, it has been an interesting time to say the least.
+
+Now let's get technical.
+
+## Type-C 2026
+From my original annoucement back in 2024, Type-C has come a long way. 
+Ofcourse, I would not have done it without the help of Coding Agents. I would say, without them, it would have taken me probably 3-4 years to get to where I am now (and that's me being very optimistic).
+
+Why that long? Well, Type-C is designed as a concurrency-first language, with erlang style concurrency, and a lot of the design decisions have been made with that in mind.
+
+At the time of writing, the codebase sits at about 54,000 lines of code for the compiler and 48,000 lines of code for the VM. Not including tests and assembly code. All of which is C code.
+
+So what changed? Well, everything?
+
+Today I want to talk about the fundamental design decision that pretty much shaped the entire language: **Garbage Collection**. From there, I will talk about how concurrency works, and how it interacts with the GC. Buckle up.
+
+## The garbage collector
+One of the most important design decisions of any implementation is what kind of GC to use. I am a huge fan of Mike Pall's LuaJIT, and I have been following his work for a long time. So when I started working on Type-C, I knew that I needed to do some research, on what kind of GC to use, and ask the important question "What would Mike do?" (Dramatic sound effects). 
+
+The GC used in Type-V is a (and I quote)
+
+> .. arena-based, quad-color incremental, generational, non-copying, high-speed, cache-optimized garbage collector
+
+It was spec'ed here: https://github.com/tarantool/tarantool/wiki/LuaJIT-3.0-new-Garbage-Collector and (still) planned for LuaJIT 3.0
+
+Ofcourse, the actual implementation does differ a bit, since Type-V has built-in concurrency. But we ill talk about that soon enough.
+
+This GC have a lot of interesting properies. The proposal explains it in detail, but I want highlight a few of them here:
+
+### SIMD Marks
+
+A collector has to remember two things about memory: where each object starts, and whether it was reached during marking. Most collectors seem to keep that inside the object. 
+This GC however, keeps that information in two bitmaps, part of the arena that holds the objects.
+
+The arena is cut into 16-byte cells, and an object takes one or more cells in a row. Every cell has two bits, kept in two separate bitmaps:
+
+- the **block** bit says "something starts in this cell"
+- the **mark** bit says "it was reached"
+
+different combinations of those two bits mean different things:
+
+| block bit | mark bit | what starts in this cell |
+|---|---|---|
+| 1 | 1 | an object that was reached (black) |
+| 1 | 0 | an object that was not reached (white) |
+| 0 | 1 | a free block |
+| 0 | 0 | nothing, the cell belongs to whatever started before it |
+
+`00` is by far the most common value. An object of 48 bytes takes three cells: the first one says what it is, and the other two are `00`.
+
+```text
+cell:    0   1   2   3   4   5   6   7
+block:   1   0   0   1   0   0   0   0
+mark:    1   0   0   0   0   1   0   0
+        └─ black ─┘ └white┘ └─ free ─┘
+```
+
+Cells 0 to 2 are an object that was reached, cells 3 and 4 an object that was not, and cells 5 to 7 a free block.
+
+This is also why there is no size field: the zeros between two starts are the size. An object ends where the next thing begins, and that next thing is either another object or a free block. Both have a bit set, in one bitmap or the other. So an object's size is the distance to the next cell with a bit set in either bitmap. The last object in an arena has nothing after it, so it ends at the arena's allocation frontier: the one number an arena does keep, is how far it has been filled.
+
+<BitmapSweep />
+
+Sweeping never looks at an object. It is three boolean operations over the bitmaps:
+
+```c
+new_block = block & mark;
+new_mark  = major ? (block ^ mark) : (block | mark);
+freed     = block & ~mark;
+```
+
+Now for the fun (SIMD) part. Those three lines have no branches, and no cell depends on its neighbour. Every bit is computed from the two bits right above it. That is exactly the shape of work SIMD is made for.
+
+A plain 64-bit word already sweeps 64 cells in one operation. A 128-bit NEON or SSE2 register holds two words, so one step of the loop sweeps 128 cells, which is 2 KB of heap:
+
+```c
+for (; i + 2 <= nwords; i += 2) {
+    uint64x2_t b  = vld1q_u64(block + i);
+    uint64x2_t m  = vld1q_u64(mark + i);
+    uint64x2_t nb = vandq_u64(b, m);                            // new block bits
+    uint64x2_t nm = major ? veorq_u64(b, m) : vorrq_u64(b, m);  // new mark bits
+    uint64x2_t fr = vbicq_u64(b, m);                            // block & ~mark: what died
+    vst1q_u64(block + i, nb);
+    vst1q_u64(mark + i, nm);
+    freed_blocks += __builtin_popcountll(vgetq_lane_u64(fr, 0));
+    freed_blocks += __builtin_popcountll(vgetq_lane_u64(fr, 1));
+}
+```
+
+That is the NEON version, the SSE2 one is the same five operations with different names. A whole 256 KB arena is 256 words per bitmap, so it takes 128 trips round this loop. The count of freed blocks falls out of a `popcount`, again without walking anything.
+
+This is where the "cache-optimized" part comes from. The two bitmaps of an arena are 2 KB each, so sweeping 256 KB of heap means reading and writing 4 KB, in order, front to back. That fits in the CPU's first-level cache with room to spare. The objects themselves, alive or dead, are never pulled into the cache at all. A collector that keeps the mark inside each object has to touch every object to sweep it, including all the garbage it is about to throw away.
+
+Marking benefits too. Strings and other objects without pointers live in their own arenas, so marking one is a single bit set in the bitmap. Its memory is never read.
+
+### Four colors, one bit to check
+
+An incremental collector needs a write barrier. When the program stores a pointer into an object the collector has already visited, the collector has to hear about it. With the usual three colors, the barrier would have to ask "is this object black?", and the answer sits in a bitmap, far away from the object.
+
+The fourth color fixes that. Every object has one gray bit in its header, and the barrier looks at that bit and nothing else. A new object is born light gray, with the bit already set, so the burst of stores that fills in a fresh object never triggers the barrier at all.
+
+<QuadColor />
+
+In the generated code, the barrier is a test of one bit in the first byte of the object. It does not even check which phase the collector is in. Objects that hold no pointers skip the grays completely and go straight from white to black.
+
+### Generational, for free
+
+The only difference between a minor and a major collection is one operator. With `|`, a survivor stays black: the next mark does not visit it again, and the next minor sweep cannot free it. With `^`, survivors go back to white and everything is up for collection again.
+
+So there is no nursery, and nothing is ever copied from a young space to an old one. An object's generation is its mark bit: white is young, black is old.
+
+<Generations />
+
+The write barrier needs no extra case for this either. A store into an old object turns it gray, and that is exactly the old-to-young pointer the next minor collection has to know about.
+
+
+### Concurrency & GC
+
+The concurrency was designed with the GC in mind. Meaning, GC came first, then concurrency. I.e concurrency rules and design decisions had to be bent/adjusted to fit the GC design.
+Personally I am not a huge fan of the "stop-the-world" GC, and concurrent garbage collectors are a lot more complex, and I am uncertain if they justify the complexity. 
+
+Hence, the concurrency is very similar to erlang, lightweight processes, each with their own GC.
+
+<GcArchitecture />
+
+### Prune and Graft
+
+This is an approach that I have developed for Type-V and it is a key part of Type-C's design. Concurrency is hierarchical, meaning that processes can spawn child processes, and those child processes can spawn their own child processes, and so on.
+
+If a parent A spawns a child B, when B dies, it's Arena's memory is pruned, and the memory is grafted back to A's Arena. This means that when a process dies, all of its memory is reclaimed, and the parent process can continue to use its own memory.
+
+This has a couple of advantages, spawned processes that perform compute and return data, i.e `map(T[]) -> process<T>[]`, can be spawned, and when they die, their result reaches the parent without being copied, however large it is.
+
+<PruneAndGraft />
+
+This also makes sharing more natural: A parent can only shared data with its children, copy-free. There is a lot of analysis here to make sure that shared data is not mutated by the parent. Children get an immutable reference of the data, so compiler make sure they are not mutated. 
+
+I know what you are thinking. **FRAGMENTATION**!. Yes, it is a concern, no, I do not have a solution for it yet. Rome wasn't built in a day. 
+
+### The Cage
+Cage is a key part of the GC. At startup the VM reserves a huge blob of address space, 16Gb. Every process would take 256Kb arenas (at the time of writing) from it.
+
+This acts as an address space and not memory, so nothing is actually allocated until it is written into. 
+
+The entire point of using a cage, is to answer some very simple questions.
+
+> Is this pointer a heap object, which arena is it in, and is it mine?
+
+Answer:
+
+```c
+in_cage  = (size_t)(p - cage_base) < cage_span
+arena    = p & ~(ARENA_SIZE - 1)
+mine     = in_cage && arena->magic == MAGIC && arena->owner == my_gc
+```
+
+This is also what makes Prune and Graft cheap: since arenas all come from one place and any process can own any arena, grafting is just changing an owner. Emptied arenas go back to a shared pool for whoever needs one next.
+
+## Processes and Channels
+
+Everything so far comes down to one simple rule: **processes run on isolated heaps**. Each process has its own arenas and its own collector, and no collector ever looks at another one's objects (right?!).
+
+So what is interesting is not how processes run. It is how data gets from one process to another. There are three ways, one per direction.
+
+<DataCrossing />
+
+### Processes
+
+A process is the unit of concurrency in Type-C. It has its own heap, it runs on a worker thread, and it is cheap: a new process starts as a single 8 KiB block that holds its state (registers etc).
+
+ `spawn` starts one and returns handle back. You can await the handle to get the result and the status.
+
+```tc
+fn read(xs: int[]) -> uint = xs.length
+
+fn example() -> void {
+    let xs = [1, 2]
+    let p = spawn read(xs)
+    let n = xs.length                  // fine: reading shared data
+    let (count, status) = p.await()
+    xs.push(3)                         // fine: the child has ended
+}
+```
+
+**Down: spawn arguments.** `xs` is not copied. The child reads the parent's array where it is, in the parent's heap. The price is that the data is read-only for as long as it is shared, for the child and for the parent, and the compiler checks it:
+
+```tc
+fn bad() -> void {
+    let xs = [1, 2]
+    let alias = xs
+    let p = spawn read(xs)
+    alias.push(3)                      // error: sharing.shared-write
+    let (count, status) = p.await()
+}
+```
+
+Once the parent has awaited the child, the sharing is over and it can write again.
+
+On the VM side there is one more thing to take care of. The parent must keep that array alive while a child can still read it, even if the parent itself drops it. So every pointer that crosses to another process is pinned in its owner's export table, and that table is one more set of roots for the owner's collector.
+
+**Up: the return value.** This is Prune and Graft from earlier. The result is not copied to the parent. The arenas that hold it change owner.
+
+**The life of a process.** A process is ready, running or waiting.
+
+<ProcessLifecycle />
+
+A process that runs for too long is switched out once its time slice is used up, so one busy loop cannot starve the others.
+
+### Channels
+
+Channels are the sideways direction. They connect any two processes, related or not. They look like Go channels, but they are really not.
+
+At its core, a channel is a small mailbox: a ring buffer of messages, a lock, and two queues of parked processes. One queue is for senders (waiting for room), the other for receivers (waiting for a message).
+
+A channel is also an object of its own. However it lives outside every heap, it belongs to no process, and it is not garbage collected: it is reference counted, and it goes away when its last holder lets go.
+
+```tc
+let ch = channel<int>(4)               // room for 4 messages, 0 means unbuffered
+ch.send(7)
+let (value, status) = ch.recv()
+if status == ChannelStatus.Ok {
+    // use value
+}
+```
+
+So, what can you do with channels. Or rather, **What can cross a channel?** Unlike a spawn argument, a channel message is never a pointer into the sender's heap. The receiver can be any process, and it can outlive the sender. So a message is either a copy of small data (copied automatically), or a new arena that belongs to the message alone.
+
+<ChannelMessages />
+
+Numbers, booleans and enums travel as they are. Strings and flat structs, meaning structs made of numbers and strings, are copied into the message and rebuilt in the receiver's heap. That is all a plain `send` accepts. Anything else is a compile error (`channel.not-lightweight`).
+
+For anything larger, you build the message in place:
+
+```tc
+type Message = {
+    id: int,
+    values: int[],
+}
+
+fn producer(ch: channel<Message>) -> void {
+    with ch.send {
+        let m: Message = {id: 1, values: [1, 2, 3]}
+        return m
+    }
+}
+```
+
+Everything allocated inside the block (`with ch.send`) goes into a new arena that belongs to the message, not to the sender. The channel holds that arena until a receiver takes the message, and then the receiver adopts it, the same way a parent adopts a child's arenas. No object is copied and no object moves. The sender keeps nothing, and the compiler rejects a builder whose result could still point back into the sender's heap.
+
+My first iteration on this gave every message its own arena, even two integers, and that cost 864 ns per message. Copying small messages into a plain packet brought it down to 69 ns. Lesson learned: **copy small data, bring a new arena for the rest**.
+
+**Select.** A `select` offers several sends and receives at once and takes the first one that can happen. With a `_` arm it does not wait:
+
+```tc
+let n = select {
+    a << fast => a,
+    b << slow => b,
+    _ => 0                             // nothing is ready right now
+}
+```
+
+If several arms are ready, which one wins is not specified, so do not build priorities on it.
+
+**Inboxes.** An inbox is a channel with a single receiver:
+
+```tc
+let (tx, rx) = inbox<string>(64)
+```
+
+`tx` is an ordinary sender. You can copy it and hand it to as many processes as you like. `rx` is the receive end, and it only ever has one holder.
+
+Why bother, when a channel can already do this?
+
+- **SPEED**. A plain channel has to assume many receivers, so every send and every receive takes its lock. But most real setups are many senders and one receiver: a logger, a worker, anything shaped like an actor. With a single receiver the ring needs no lock at all. Senders reserve a slot with a compare-and-swap, and the receiver simply reads. The lock is only there to park a process that has nothing to do.
+- **Compile-time Checked**, not a promise you make. `rx` cannot be copied, captured, stored in an object or sent over a channel. It can only be handed on, and whoever hands it on cannot use it again.
+
+So the receiver owns its loop:
+
+```tc
+fn logger(rx: inbox<string>) -> int {
+    let lines = 0
+    while true {
+        let (line, st) = rx.recv()                    // wait for one line
+        if st != ChannelStatus.Ok { return lines }    // closed, and nothing left
+        lines = lines + 1
+    }
+}
+
+fn main() -> int {
+    let (tx, rx) = inbox<string>(64)
+    let p = spawn logger(rx)                          // the receive end goes to the logger
+    tx.send("hello")
+    tx.send("world")
+    tx.close()
+    let (count, status) = p.await()
+    if status == ProcessStatus.Ok { return count }
+    return 0
+}
+```
+
+After the `spawn`, `main` cannot touch `rx` any more. It belongs to the logger.
+
+**Shared structures.** Sometimes several processes do need to change the same data. The answer here is not a lock (it kinda is but Type-C doesn't expose locks). The data gets a process of its own (which translates to .. locks, on the VM side at least):
+
+```tc
+fn newList() -> int[] = []
+
+fn main() -> int {
+    let s = shared spawn newList()             // the list lives in its own process
+    when s as xs { xs.push(7) }                // sent to the owner, we carry on
+    when s as xs { xs.push(35) }
+    let total = when s as xs => xs[0] + xs[1]  // sent, and we wait for the answer
+    s.close()
+    return total
+}
+```
+
+The idea is simple, `shared spawn` starts an owner process that holds the value (hence the function spawned must be a factory, i.e create data), and `when` sends it a piece of code to run on that value. The owner receives that code through the same kind of mailbox an inbox uses, and runs one body at a time, in the order they were sent. Only the owner ever touches the value, so there is no data race to have. The one rule is that a body may not wait for another process, which means two owners can never end up waiting on each other.
+
+This design is heavily inspired by Project Verona (https://microsoft.github.io/verona/) from microsoft. In their model, they are able to 
+
+## Annnnnd that's it
+This has been very lengthy, and I hope you enjoyed it. I hope I get to make more posts about Type-C soon, things change fast, especially with AI, it is much faster now to experiment and iterate on ideas. That I worry posts would become obsolete quickly.
+
+In anycase, thanks for reading, cheers.

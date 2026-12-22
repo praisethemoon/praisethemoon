@@ -1,0 +1,27 @@
+[
+  {
+    "id": "vhxmz_fTgjQ",
+    "title": "Lock Free Programming Tutorial - Part 1: The Contract | Sequential Consistency | Memory Model",
+    "published": "2026-06-21"
+  },
+  {
+    "id": "UGb1ex7M5sE",
+    "title": "Lock Free Programming Tutorial - Part 0: Introduction & Background",
+    "published": "2026-06-01"
+  },
+  {
+    "id": "y3_Ccgl20y8",
+    "title": "IO Programming Tutorial - Part III: io_uring",
+    "published": "2026-05-10"
+  },
+  {
+    "id": "WDPEHgCaUK4",
+    "title": "IO Programming Tutorial - Part II: Multiplexing",
+    "published": "2026-05-09"
+  },
+  {
+    "id": "YhzyRT6ppsk",
+    "title": "IO Programming Tutorial - Part I: The Problem",
+    "published": "2026-05-09"
+  }
+]
