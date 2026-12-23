@@ -1,7 +1,7 @@
 import React from 'react';
-import Head from 'next/head';
+import Seo from '@/components/Seo';
 import Link from 'next/link';
-import { contact, elsewhere, pages } from '@/lib/site';
+import { TAGLINE, contact, elsewhere, pages } from '@/lib/site';
 import { getAllPosts } from '@/lib/posts';
 import { CHANNEL_URL, getLatestVideos, videoUrl, type Video } from '@/lib/videos';
 
@@ -21,10 +21,7 @@ type LandingProps = {
 const Landing: React.FC<LandingProps> = ({ posts, videos }) => {
   return (
     <>
-      <Head>
-        <title>praisethemoon</title>
-        <meta name="description" content="moon — a quiet hill, a louder sky." />
-      </Head>
+      <Seo title="praisethemoon" description={TAGLINE} path="/" />
 
       <header>
         <h1 className="title title--cover">praisethemoon</h1>

@@ -4,14 +4,22 @@
 // This module pulls in the whole library, so the browser only loads it on
 // demand (see useMoonNow in moon.ts). Build-time code can import it directly.
 import {
+  ApsisKind,
   Body,
   Constellation,
   EquatorFromVector,
   GeoMoon,
+  GeoVector,
   Illumination,
   Libration,
   MoonPhase,
+  NextLunarApsis,
+  NextMoonQuarter,
   PairLongitude,
+  SearchGlobalSolarEclipse,
+  SearchLunarApsis,
+  SearchLunarEclipse,
+  SearchMoonQuarter,
 } from 'astronomy-engine';
 
 export type MoonData = {
@@ -48,6 +56,8 @@ export type SkyBody = {
    * planet at 0.5 is where a full moon would be.
    */
   turn: number;
+  /** The constellation it stands in. */
+  constellation: string;
 };
 
 export type Sky = {
@@ -59,13 +69,22 @@ export type Sky = {
 
 const PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'] as const;
 
+const constellationOf = (body: Body, when: Date) => {
+  const at = EquatorFromVector(GeoVector(body, when, true));
+  return Constellation(at.ra, at.dec).name;
+};
+
 /** Where the Sun and the planets are in the sky, as seen from the centre of the Earth. */
 export function skyAt(when: Date): Sky {
   const moon = EquatorFromVector(GeoMoon(when));
   return {
     bodies: [
-      { name: 'Sun', turn: 0 },
-      ...PLANETS.map((name) => ({ name, turn: round(PairLongitude(Body[name], Body.Sun, when) / 360, 4) % 1 })),
+      { name: 'Sun', turn: 0, constellation: constellationOf(Body.Sun, when) },
+      ...PLANETS.map((name) => ({
+        name,
+        turn: round(PairLongitude(Body[name], Body.Sun, when) / 360, 4) % 1,
+        constellation: constellationOf(Body[name], when),
+      })),
     ],
     constellation: Constellation(moon.ra, moon.dec).name,
   };
@@ -92,3 +111,47 @@ export function moonOnDay(isoDate: string): MoonData {
   const when = new Date(`${String(isoDate).slice(0, 10)}T12:00:00Z`);
   return moonAt(Number.isNaN(when.getTime()) ? new Date(0) : when);
 }
+
+/** What the moon does next. Times are ISO strings, so they survive being passed around. */
+export type MoonAhead = {
+  /** The next four quarter phases: 0 new, 1 first quarter, 2 full, 3 last quarter. */
+  quarters: { quarter: number; time: string }[];
+  /** The next closest and the next farthest point of its orbit. */
+  perigee: { time: string; km: number };
+  apogee: { time: string; km: number };
+  /** Lunar eclipses are seen from the whole night side of the Earth, solar ones from a strip of it. */
+  lunarEclipse: { time: string; kind: string };
+  solarEclipse: { time: string; kind: string };
+  /** The phase at this hour on each of the coming days, today first. */
+  days: { time: string; phase: number }[];
+};
+
+export function moonAhead(when: Date, dayCount = 30): MoonAhead {
+  const quarters = [];
+  let quarter = SearchMoonQuarter(when);
+  for (let i = 0; i < 4; i++) {
+    quarters.push({ quarter: quarter.quarter, time: quarter.time.date.toISOString() });
+    quarter = NextMoonQuarter(quarter);
+  }
+
+  const first = SearchLunarApsis(when);
+  const second = NextLunarApsis(first);
+  const [near, far] = first.kind === ApsisKind.Pericenter ? [first, second] : [second, first];
+  const apsis = (a: typeof first) => ({ time: a.time.date.toISOString(), km: Math.round(a.dist_km) });
+
+  const lunar = SearchLunarEclipse(when);
+  const solar = SearchGlobalSolarEclipse(when);
+
+  return {
+    quarters,
+    perigee: apsis(near),
+    apogee: apsis(far),
+    lunarEclipse: { time: lunar.peak.date.toISOString(), kind: lunar.kind },
+    solarEclipse: { time: solar.peak.date.toISOString(), kind: solar.kind },
+    days: Array.from({ length: dayCount }, (_, i) => {
+      const day = new Date(when.getTime() + i * DAY_MS);
+      return { time: day.toISOString(), phase: round(MoonPhase(day) / 360, 4) % 1 };
+    }),
+  };
+}
+

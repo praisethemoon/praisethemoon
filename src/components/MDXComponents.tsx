@@ -5,10 +5,26 @@ import CodeHighlight from './CodeHighlight';
 // import { dark } from 'react-syntax-highlighter/dist/esm/styles/prism';
 
 // Use appropriate HTML props for each element type
-const H1: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = (props) => <h1 {...props} />;
-const H2: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = (props) => <h2 {...props} />;
-const H3: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = (props) => <h3  {...props} />;
-const H4: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = (props) => <h4  {...props} />;
+// A heading carries an id (src/lib/toc.ts gives it one), and a "#" after it
+// that links to it: the address to copy when pointing someone at a section.
+const heading = (Tag: 'h1' | 'h2' | 'h3' | 'h4') => {
+  const Heading: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = ({ id, children, ...props }) => (
+    <Tag id={id} {...props}>
+      {children}
+      {id && (
+        <a className="anchor" href={`#${id}`} aria-label="Link to this section">
+          #
+        </a>
+      )}
+    </Tag>
+  );
+  Heading.displayName = Tag;
+  return Heading;
+};
+const H1 = heading('h1');
+const H2 = heading('h2');
+const H3 = heading('h3');
+const H4 = heading('h4');
 const H5: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = (props) => <h5 {...props} />;
 const H6: React.FC<React.HTMLAttributes<HTMLHeadingElement>> = (props) => <h6 {...props} />;
 

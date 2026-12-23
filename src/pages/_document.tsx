@@ -9,6 +9,7 @@ export default function Document() {
     <Html lang="en" data-theme="dark">
       <Head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <link rel="alternate" type="application/rss+xml" title="praisethemoon — blog" href="/feed.xml" />
       </Head>
       <body>
         <Main />

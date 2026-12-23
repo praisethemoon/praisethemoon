@@ -106,7 +106,7 @@ const SKY_RING = splitRing(96, () => SKY);
 // The old symbols, drawn as lines in a box about 8 units across.
 const ring = (cx: number, cy: number, r: number) =>
   `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
-const GLYPHS: Record<SkyBody['name'], string> = {
+export const GLYPHS: Record<SkyBody['name'], string> = {
   Sun: ring(0, 0, 3.4),
   Mercury: `${ring(0, -0.4, 1.9)}M-1.9 -4.2A1.9 1.9 0 0 0 1.9 -4.2M0 1.5V4.4M-1.5 3H1.5`,
   Venus: `${ring(0, -1.4, 2.3)}M0 0.9V4.4M-1.7 2.7H1.7`,

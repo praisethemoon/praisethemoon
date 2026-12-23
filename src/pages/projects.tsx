@@ -1,5 +1,5 @@
 import React from 'react';
-import Head from 'next/head';
+import Seo from '@/components/Seo';
 import Link from 'next/link';
 import Image from 'next/image';
 import PageHeader from '@/components/PageHeader';
@@ -46,9 +46,7 @@ const projects: Project[] = [
 const Projects: React.FC = () => {
   return (
     <>
-      <Head>
-        <title>praisethemoon — projects</title>
-      </Head>
+      <Seo title="praisethemoon — projects" description="things I've made" path="/projects" />
 
       <PageHeader title="Projects" subtitle="things I've made" />
 

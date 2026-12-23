@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "generate": "node scripts/generate.mjs",
+    "predev": "node scripts/generate.mjs --drafts",
     "dev": "next dev",
+    "prebuild": "node scripts/generate.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint"
@@ -24,6 +27,8 @@
     "shiki": "^1.2.0"
   },
   "devDependencies": {
+    "@fontsource/maple-mono": "^5.3.1",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/typography": "^0.5.10",
     "@types/node": "^20.11.30",
     "@types/react": "^18",
@@ -32,6 +37,7 @@
     "eslint": "^8",
     "eslint-config-next": "14.1.4",
     "postcss": "^8",
+    "satori": "^0.67.1",
     "tailwindcss": "^3.3.0",
     "typescript": "^5"
   }

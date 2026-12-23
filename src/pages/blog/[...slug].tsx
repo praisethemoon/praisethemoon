@@ -11,27 +11,30 @@ import postComponents from '@/components/posts';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
-import Head from 'next/head'
+import Seo from '@/components/Seo';
+import { TagLinks } from '@/components/PostEntry';
+import { rehypeHeadings, type TocItem } from '@/lib/toc';
 import PageHeader from '@/components/PageHeader';
 import MoonIcon from '@/components/MoonIcon';
-import { readingMinutes } from '@/lib/posts';
+import { getAllPosts, readingMinutes } from '@/lib/posts';
 import { moonOnDay } from '@/lib/astro';
 import { useTheme, type Theme } from '@/lib/theme';
 
 
 // Define the path to your posts directory
 const postsDirectory = path.join(process.cwd(), 'posts');
+const excerptSeparator = '{/* excerpt */}';
 
 const UTTERANCES_ORIGIN = 'https://utteranc.es';
 const utterancesTheme = (theme: Theme) => (theme === 'light' ? 'github-light' : 'photon-dark');
 
-const UtterancesComments = () => {
+const UtterancesComments = ({ slug }: { slug: string }) => {
     const ref = useRef<HTMLDivElement>(null);
     const theme = useTheme();
     const themeRef = useRef(theme);
     themeRef.current = theme;
 
-    // Load the widget once, in whichever theme is active when it loads.
+    // Load the widget once per post, in whichever theme is active when it loads.
     useEffect(() => {
       const container = ref.current;
       const timer = setTimeout(() => {
@@ -39,7 +42,9 @@ const UtterancesComments = () => {
         const config = {
           src: `${UTTERANCES_ORIGIN}/client.js`,
           repo: 'praisethemoon/praisethemoon-discussion',
-          'issue-term': 'pathname',
+          // The thread a post's comments belong to. Spelled out, so that it does not depend
+          // on how the address is written (it is what 'pathname' gave before: blog/<post>).
+          'issue-term': `blog/${slug}`,
           theme: utterancesTheme(themeRef.current),
           crossOrigin: 'anonymous',
           defer: true,
@@ -54,7 +59,8 @@ const UtterancesComments = () => {
         clearTimeout(timer);
         container?.replaceChildren();
       };
-    }, []);
+      // Loaded again when the reader moves on to another post.
+    }, [slug]);
 
     // Follow the site theme when it is switched afterwards.
     useEffect(() => {
@@ -68,7 +74,18 @@ const UtterancesComments = () => {
     return <div ref={ref} />;
   };
 
-  export const getStaticProps: GetStaticProps = async (context) => {
+  type Neighbour = { name: string; title: string } | null;
+
+/** The posts published just before and just after this one. */
+function neighbours(slug: string): { older: Neighbour; newer: Neighbour } {
+    const posts = getAllPosts(); // newest first
+    const at = posts.findIndex((post) => post.name === slug);
+    const pick = (i: number): Neighbour =>
+        at >= 0 && posts[i] ? { name: posts[i].name, title: posts[i].title } : null;
+    return { newer: pick(at - 1), older: pick(at + 1) };
+}
+
+export const getStaticProps: GetStaticProps = async (context) => {
     // @ts-ignore
     const slug = context.params?.slug[0];
     const mdxPath = path.join(postsDirectory, `${slug}.mdx`);
@@ -78,13 +95,15 @@ const UtterancesComments = () => {
     const { data: meta, content } = matter(fileContents);
 
     // Use MDXRemote to serialize the MDX content, including excerpt extraction if needed
+    const toc: TocItem[] = [];
     const mdxSource = await serialize(content, {
         // Configuration for MDX serialization
         mdxOptions: {
             // GitHub Flavored Markdown, and LaTeX between $…$ (in a line) or $$…$$ (on its own lines).
             remarkPlugins: [remarkGfm, remarkMath],
             // Formulas are turned into HTML here, at build time: no script runs in the browser.
-            rehypePlugins: [rehypeKatex as any],
+            // Headings get their ids first, while a formula in one is still plain text.
+            rehypePlugins: [rehypeHeadings(toc), rehypeKatex as any],
             // Add other configurations or plugins if needed
         },
     });
@@ -97,6 +116,9 @@ const UtterancesComments = () => {
             source: mdxSource,
             meta, // Pass the post metadata directly
             slug,
+            toc,
+            ...neighbours(String(slug)),
+            excerpt: content.includes(excerptSeparator) ? content.split(excerptSeparator)[0].trim() : '',
             minutes: readingMinutes(content),
             moon: moonOnDay(String(meta.date)).phase,
         },
@@ -113,12 +135,16 @@ export const getStaticPaths: GetStaticPaths = async () => {
     return { paths, fallback: false };
 };
 
-const PostPage = ({ source, meta, slug, minutes, moon }: any) => {
+const PostPage = ({ source, meta, slug, excerpt, minutes, moon, older, newer }: any) => {
     return (
         <>
-            <Head>
-                <title>{meta.title}</title>
-            </Head>
+            <Seo
+                title={meta.title}
+                description={excerpt}
+                path={`/blog/${slug}`}
+                image={`/og/${slug}.png`}
+                article={{ date: String(meta.date), tags: meta.tags }}
+            />
 
             <PageHeader
                 title={meta.title}
@@ -133,7 +159,9 @@ const PostPage = ({ source, meta, slug, minutes, moon }: any) => {
                 }
             >
                 {meta.tags && meta.tags.length > 0 && (
-                    <p className="kw mt-2">{meta.tags.join(', ')}</p>
+                    <p className="kw mt-2">
+                        <TagLinks tags={meta.tags} />
+                    </p>
                 )}
             </PageHeader>
 
@@ -141,8 +169,27 @@ const PostPage = ({ source, meta, slug, minutes, moon }: any) => {
                 <MDXRemote {...source} components={{ ...MDXComponents, ...(postComponents[slug] ?? {}) }} />
             </article>
 
+            {(older || newer) && (
+                <nav className="post-nav" aria-label="More posts">
+                    {older ? (
+                        <Link href={`/blog/${older.name}`} rel="prev">
+                            <span className="kw">← older</span>
+                            <span className="post-nav-title">{older.title}</span>
+                        </Link>
+                    ) : (
+                        <span />
+                    )}
+                    {newer && (
+                        <Link href={`/blog/${newer.name}`} rel="next" className="post-nav-newer">
+                            <span className="kw">newer →</span>
+                            <span className="post-nav-title">{newer.title}</span>
+                        </Link>
+                    )}
+                </nav>
+            )}
+
             <section className="mt-16 pt-8 border-t border-rule">
-                <UtterancesComments />
+                <UtterancesComments slug={slug} />
             </section>
 
             <p className="note mt-10">

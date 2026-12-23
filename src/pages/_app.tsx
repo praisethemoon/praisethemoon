@@ -7,7 +7,7 @@ import type { AppProps } from 'next/app'
 
 function MyApp({ Component, pageProps }: AppProps) {
   return (
-    <Layout>
+    <Layout toc={pageProps.toc}>
       <Component {...pageProps} />
     </Layout>
   )

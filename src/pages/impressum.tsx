@@ -1,13 +1,11 @@
 import React from 'react';
-import Head from 'next/head';
+import Seo from '@/components/Seo';
 import PageHeader from '@/components/PageHeader';
 
 const Impressum: React.FC = () => {
   return (
     <>
-      <Head>
-        <title>Impressum</title>
-      </Head>
+      <Seo title="Impressum" description="legal notice" path="/impressum" />
 
       <PageHeader title="Impressum" subtitle="legal notice" />
 

@@ -34,3 +34,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# made by scripts/generate.mjs before every dev and build
+/public/feed.xml
+/public/sitemap.xml
+/public/search.json
+/public/og/

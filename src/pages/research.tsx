@@ -1,13 +1,11 @@
-import Head from 'next/head';
+import Seo from '@/components/Seo';
 import React from 'react';
 import PageHeader from '@/components/PageHeader';
 
 const Research: React.FC = () => {
   return (
     <>
-      <Head>
-        <title>praisethemoon — research</title>
-      </Head>
+      <Seo title="praisethemoon — research" path="/research" />
 
       <PageHeader title="Research & Papers" subtitle="list of research and papers written by Le Me" />
 

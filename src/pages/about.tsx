@@ -1,5 +1,5 @@
 import React from 'react';
-import Head from 'next/head';
+import Seo from '@/components/Seo';
 import PageHeader from '@/components/PageHeader';
 
 type Section = {
@@ -54,9 +54,7 @@ const sections: Section[] = [
 const About: React.FC = () => {
   return (
     <>
-      <Head>
-        <title>About</title>
-      </Head>
+      <Seo title="About" description="who is moon?" path="/about" />
 
       <PageHeader title="About" subtitle="who is moon?" />
 

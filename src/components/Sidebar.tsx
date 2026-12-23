@@ -3,15 +3,19 @@ import { useRouter } from 'next/router';
 import React from 'react';
 import Moon from './Moon';
 import ThemeToggle from './ThemeToggle';
+import Toc from './Toc';
+import type { TocItem } from '@/lib/toc';
 import { SYNODIC_MONTH_DAYS, phaseName, planetNearMoon, useMoonNow } from '@/lib/moon';
 import { contact, elsewhere, home as homeLink, impressum, pages } from '@/lib/site';
 
 type SidebarProps = {
   /** The landing page lists every link itself, so its column leaves them out. */
   home?: boolean;
+  /** The headings of the post being read. Shown when there are enough to be worth a list. */
+  toc?: TocItem[];
 };
 
-const Sidebar: React.FC<SidebarProps> = ({ home }) => {
+const Sidebar: React.FC<SidebarProps> = ({ home, toc }) => {
   const router = useRouter();
   // Known only in the browser, a moment after the page has loaded.
   const moon = useMoonNow();
@@ -35,9 +39,19 @@ const Sidebar: React.FC<SidebarProps> = ({ home }) => {
               <br />
               in {moon.sky.constellation}
               {neighbour && ` · near ${neighbour}`}
+              {router.pathname !== '/moon' && (
+                <>
+                  <br />
+                  <Link href="/moon" className="tag-link">
+                    about this chart
+                  </Link>
+                </>
+              )}
             </>
           )}
         </p>
+
+        {toc && toc.length >= 3 && <Toc items={toc} />}
 
         {!home && (
           <>

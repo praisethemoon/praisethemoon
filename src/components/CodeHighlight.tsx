@@ -29,6 +29,7 @@ const loadHighlighter = () => {
 
 const CodeHighlight: React.FC<CodeHighlightProps> = ({ code, language }) => {
     const [highlightedCode, setHighlightedCode] = useState<string | null>(null);
+    const [copied, setCopied] = useState(false);
     // remove trailing empty lines
     const activeCode = String(code ?? '').replace(/\n+$/, '');
 
@@ -56,12 +57,27 @@ const CodeHighlight: React.FC<CodeHighlightProps> = ({ code, language }) => {
         };
     }, [activeCode, language]);
 
-    // Until the highlighter is ready (or if it fails), show the code as plain text.
-    if (highlightedCode === null) {
-        return <pre className='w-full'><code>{activeCode}</code></pre>;
-    }
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(activeCode);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 1500);
+        } catch {
+            // No clipboard here (an old browser, or not a secure page): the code can still be selected.
+        }
+    };
 
-    return <div className='w-full' dangerouslySetInnerHTML={{ __html: highlightedCode }} />;
+    return (
+        <div className='code-block w-full'>
+            {/* Until the highlighter is ready (or if it fails), show the code as plain text. */}
+            {highlightedCode === null
+                ? <pre className='w-full'><code>{activeCode}</code></pre>
+                : <div className='w-full' dangerouslySetInnerHTML={{ __html: highlightedCode }} />}
+            <button type='button' className='code-copy' onClick={copy} aria-live='polite'>
+                {copied ? 'copied' : 'copy'}
+            </button>
+        </div>
+    );
 };
 
 export default CodeHighlight;

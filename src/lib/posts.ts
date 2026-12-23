@@ -4,6 +4,7 @@ import path from 'path';
 import matter from 'gray-matter';
 import { moonOnDay } from './astro';
 import { moonsSince } from './moon';
+import { tagSlug, type Tag } from './tags';
 
 export type BlogPost = {
   name: string;
@@ -66,4 +67,23 @@ export function getAllPosts(): BlogPost[] {
   posts.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return posts;
+}
+
+/** Every tag in use, the most used first. The label is the spelling of its newest post. */
+export function getAllTags(): Tag[] {
+  const tags = new Map<string, Tag>();
+  for (const post of getAllPosts()) {
+    for (const label of post.tags ?? []) {
+      const slug = tagSlug(label);
+      if (!slug) continue;
+      const tag = tags.get(slug);
+      if (tag) tag.count += 1;
+      else tags.set(slug, { slug, label, count: 1 });
+    }
+  }
+  return Array.from(tags.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+export function getPostsByTag(slug: string): BlogPost[] {
+  return getAllPosts().filter((post) => (post.tags ?? []).some((tag) => tagSlug(tag) === slug));
 }
