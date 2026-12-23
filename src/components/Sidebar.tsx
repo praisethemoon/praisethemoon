@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import React from 'react';
 import Moon from './Moon';
 import ThemeToggle from './ThemeToggle';
-import { SYNODIC_MONTH_DAYS, phaseName, useMoonNow } from '@/lib/moon';
+import { SYNODIC_MONTH_DAYS, phaseName, planetNearMoon, useMoonNow } from '@/lib/moon';
 import { contact, elsewhere, home as homeLink, impressum, pages } from '@/lib/site';
 
 type SidebarProps = {
@@ -15,6 +15,7 @@ const Sidebar: React.FC<SidebarProps> = ({ home }) => {
   const router = useRouter();
   // Known only in the browser, a moment after the page has loaded.
   const moon = useMoonNow();
+  const neighbour = moon ? planetNearMoon(moon) : null;
   const isActive = (href: string) =>
     router.pathname === href || router.pathname.startsWith(href + '/');
 
@@ -31,6 +32,9 @@ const Sidebar: React.FC<SidebarProps> = ({ home }) => {
               {phaseName(moon.phase)} · {Math.round(moon.lit * 100)}% lit
               <br />
               {moon.distanceKm.toLocaleString('en-US')} km · day {(moon.phase * SYNODIC_MONTH_DAYS).toFixed(1)}
+              <br />
+              in {moon.sky.constellation}
+              {neighbour && ` · near ${neighbour}`}
             </>
           )}
         </p>

@@ -23,9 +23,7 @@
   --moon-body: #eae3c2;
   --moon-crater: #c9c1a3;
   --moon-dark: #2a2926;
-  --moon-rim: transparent;
-  --halo-fill: #fff8d6;
-  --halo-stroke: none;
+  --moon-rim: #ffffff;
 }
 
 [data-theme='light'] {
@@ -43,8 +41,6 @@
   --moon-crater: #dcd4b9;
   --moon-dark: #cbc4b0;
   --moon-rim: #1b1b1b;
-  --halo-fill: none;
-  --halo-stroke: #1b1b1b;
 }
 
 html {
@@ -160,7 +156,7 @@ body {
 
 /* The moon's numbers, under its chart. */
 .moon-meta {
-  min-height: 3.2em;
+  min-height: 4.8em;
   margin-bottom: 1.6rem;
   color: var(--muted);
   text-align: center;
@@ -472,13 +468,56 @@ body {
   opacity: 0.6;
 }
 
-.chart-near .chart-line {
-  opacity: 0.85;
+/* The outermost ring, the sky: dotted, and its bodies sit in gaps in it. */
+.chart-sky {
+  stroke-dasharray: 0.1 4;
 }
 
-/* On paper the glow would be plain circles, which fight the tilted rings. */
-[data-theme='light'] .moon-halo {
-  display: none;
+.chart-bearing {
+  stroke-dasharray: 1.2 2.4;
+}
+
+.chart-gap {
+  fill: var(--bg);
+}
+
+.chart-glyph {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart-far .chart-glyph {
+  opacity: 0.55;
+}
+
+/* Larger than the symbol, so it is easy to point at. */
+.chart-hit {
+  fill: transparent;
+}
+
+.chart-name {
+  font-size: 7.5px;
+  font-weight: 500;
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.chart-mark:hover .chart-name {
+  opacity: 1;
+}
+
+.chart-near .chart-line {
+  opacity: 0.85;
 }
 
 /* Under each near line, so it stays readable where it crosses the moon. */
@@ -555,15 +594,6 @@ body {
   width: 0.7em;
   height: 0.7em;
   top: 0.21em;
-}
-
-.moon-halo circle {
-  fill: var(--halo-fill);
-  fill-opacity: var(--fo);
-  stroke: var(--halo-stroke);
-  stroke-opacity: var(--so);
-  stroke-width: 1px;
-  vector-effect: non-scaling-stroke;
 }
 
 /* ------------------------------------------------------------------
@@ -721,6 +751,34 @@ body {
   font-variant-ligatures: none;
 }
 
+/* Buttons under a diagram the reader can step through. */
+.diagram-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.4em 1.4em;
+  margin-top: 0.9em;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.diagram-controls button {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--underline);
+  text-underline-offset: 3px;
+}
+
+.diagram-controls button:hover:not(:disabled) {
+  text-decoration-color: var(--ink);
+}
+
+.diagram-controls button:disabled {
+  color: var(--muted);
+  text-decoration: none;
+  cursor: default;
+}
+
 .diagram figcaption {
   margin-top: 0.9em;
   color: var(--muted);
@@ -757,6 +815,49 @@ body {
   fill: var(--ink);
 }
 
+/* Charts: the subject in ink, what it is compared with in the muted tone.
+   Never tell two series apart by tone alone; name them in a legend or at their ends. */
+.dg-grid {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1px;
+}
+
+.dg-baseline {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1px;
+}
+
+.dg-series,
+.dg-series-quiet {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dg-series-quiet {
+  stroke: var(--muted);
+}
+
+.dg-dot,
+.dg-dot-quiet {
+  fill: var(--ink);
+  stroke: var(--bg);
+  stroke-width: 2px;
+}
+
+.dg-dot-quiet,
+.dg-bar-quiet {
+  fill: var(--muted);
+}
+
+.dg-bar {
+  fill: var(--ink);
+}
+
 /* Lettering on a filled shape, and digits that should stand out. */
 .dg-text.dg-on-ink,
 .dg-small.dg-on-ink {
@@ -769,6 +870,38 @@ body {
 
 .dg-thin {
   stroke-width: 1px;
+}
+
+/* A divider between two dg-kept cells, where a dg-line would not show; an outline in the
+   muted tone, to ring a filled shape without merging into it. */
+.dg-cut {
+  fill: none;
+  stroke: var(--bg);
+  stroke-width: 1.25px;
+}
+
+.dg-ring {
+  stroke: var(--muted);
+}
+
+/* A heavier outline, for the one thing to look at; a softer fill that lets grid lines show. */
+.dg-heavy {
+  stroke-width: 2.25px;
+}
+
+.dg-soft {
+  fill-opacity: 0.55;
+}
+
+/* Something that moves when the reader steps through a diagram. */
+.dg-move {
+  transition: transform 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dg-move {
+    transition: none;
+  }
 }
 
 .dg-arrow,
@@ -885,15 +1018,14 @@ body {
 
   /* Only the disc fits in the bar: hide the chart and pull its empty area back in. */
   .side-moon {
-    width: 97px;
-    margin: -10px -28px -10px -31px;
+    width: 108px;
+    margin: -11.5px -33.5px -11.5px -36.5px;
   }
 
   .moon-meta {
     display: none;
   }
 
-  .side-moon .moon-halo,
   .side-moon .moon-chart {
     display: none;
   }
@@ -945,4 +1077,54 @@ body {
     grid-auto-flow: row;
     grid-template-rows: none;
   }
+}
+
+/* ------------------------------------------------------------------
+   Formulas (LaTeX in a post, turned into HTML at build time by KaTeX).
+   ------------------------------------------------------------------ */
+.katex {
+  font-size: 1.1em;
+}
+
+/* A long formula scrolls sideways on a phone; the page must not. */
+.katex-display {
+  margin: 1.6em 0;
+  padding: 0.2em 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+/* ------------------------------------------------------------------
+   Pictures a program produced, shown in a post: side by side, each
+   with a line under it.
+   ------------------------------------------------------------------ */
+.shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4em 1.2em;
+  margin: 2em 0;
+}
+
+@media (max-width: 520px) {
+  .shots {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.shots figure {
+  margin: 0;
+}
+
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+}
+
+.shots figcaption {
+  margin-top: 0.6em;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
 }

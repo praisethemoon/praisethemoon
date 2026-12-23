@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { MoonData } from './astro';
+import type { MoonData, Sky, SkyBody } from './astro';
 
 // Drawing helpers for the moon, and the hook that knows today's moon.
 // The astronomy itself is in astro.ts.
@@ -7,8 +7,24 @@ import type { MoonData } from './astro';
 export const MEAN_DISTANCE_KM = 384_400;
 export const SYNODIC_MONTH_DAYS = 29.530588853;
 
-/** The moon right now, plus its distance all the way round this lunation. */
-export type MoonNow = MoonData & { orbit: number[] };
+/** The moon right now, its distance all the way round this lunation, and the sky around it. */
+export type MoonNow = MoonData & { orbit: number[]; sky: Sky };
+
+/** The planet the moon stands closest to, if one is within about a hand's width of it. */
+export function planetNearMoon(moon: MoonNow): SkyBody['name'] | null {
+  let best: SkyBody['name'] | null = null;
+  let bestGap = 8 / 360;
+  for (const body of moon.sky.bodies) {
+    if (body.name === 'Sun') continue;
+    const apart = Math.abs(body.turn - moon.phase);
+    const gap = Math.min(apart, 1 - apart);
+    if (gap < bestGap) {
+      best = body.name;
+      bestGap = gap;
+    }
+  }
+  return best;
+}
 
 /** How many whole lunar months have passed since a day (YYYY-MM-DD), as of `now` in milliseconds. */
 export function moonsSince(isoDate: string, now: number): number {
@@ -54,11 +70,11 @@ export function useMoonNow(): MoonNow | null {
   useEffect(() => {
     let cancelled = false;
     import('./astro')
-      .then(({ moonAt, distancesThisLunation }) => {
+      .then(({ moonAt, distancesThisLunation, skyAt }) => {
         if (cancelled) return;
         const now = new Date();
         const data = moonAt(now);
-        setMoon({ ...data, orbit: distancesThisLunation(now, data.phase) });
+        setMoon({ ...data, orbit: distancesThisLunation(now, data.phase), sky: skyAt(now) });
       })
       .catch(() => {
         // Without it the moon simply stays full.

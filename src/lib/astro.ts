@@ -3,7 +3,16 @@
 //
 // This module pulls in the whole library, so the browser only loads it on
 // demand (see useMoonNow in moon.ts). Build-time code can import it directly.
-import { Body, Illumination, Libration, MoonPhase } from 'astronomy-engine';
+import {
+  Body,
+  Constellation,
+  EquatorFromVector,
+  GeoMoon,
+  Illumination,
+  Libration,
+  MoonPhase,
+  PairLongitude,
+} from 'astronomy-engine';
 
 export type MoonData = {
   /** 0 is a new moon, 0.25 first quarter, 0.5 full, 0.75 last quarter. */
@@ -28,6 +37,37 @@ export function moonAt(when: Date): MoonData {
     elon: round(libration.elon, 2),
     elat: round(libration.elat, 2),
     distanceKm: Math.round(libration.dist_km),
+  };
+}
+
+export type SkyBody = {
+  name: 'Sun' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn';
+  /**
+   * How far round the sky it is from the Sun, eastward along the ecliptic, as
+   * a share of a full turn. It is the same measure as the moon's phase, so a
+   * planet at 0.5 is where a full moon would be.
+   */
+  turn: number;
+};
+
+export type Sky = {
+  /** The Sun and the planets you can see without a telescope. */
+  bodies: SkyBody[];
+  /** The constellation the Moon is in. */
+  constellation: string;
+};
+
+const PLANETS = ['Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn'] as const;
+
+/** Where the Sun and the planets are in the sky, as seen from the centre of the Earth. */
+export function skyAt(when: Date): Sky {
+  const moon = EquatorFromVector(GeoMoon(when));
+  return {
+    bodies: [
+      { name: 'Sun', turn: 0 },
+      ...PLANETS.map((name) => ({ name, turn: round(PairLongitude(Body[name], Body.Sun, when) / 360, 4) % 1 })),
+    ],
+    constellation: Constellation(moon.ra, moon.dec).name,
   };
 }
 

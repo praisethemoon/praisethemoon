@@ -7,9 +7,10 @@ import MDXComponents from '@/components/MDXComponents';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import matter from 'gray-matter';
-import GistEmbed from '@/components/GistEmbed';
 import postComponents from '@/components/posts';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
 import Head from 'next/head'
 import PageHeader from '@/components/PageHeader';
 import MoonIcon from '@/components/MoonIcon';
@@ -80,7 +81,10 @@ const UtterancesComments = () => {
     const mdxSource = await serialize(content, {
         // Configuration for MDX serialization
         mdxOptions: {
-            remarkPlugins: [remarkGfm], // GitHub Flavored Markdown
+            // GitHub Flavored Markdown, and LaTeX between $…$ (in a line) or $$…$$ (on its own lines).
+            remarkPlugins: [remarkGfm, remarkMath],
+            // Formulas are turned into HTML here, at build time: no script runs in the browser.
+            rehypePlugins: [rehypeKatex as any],
             // Add other configurations or plugins if needed
         },
     });
@@ -134,7 +138,7 @@ const PostPage = ({ source, meta, slug, minutes, moon }: any) => {
             </PageHeader>
 
             <article className="prose mt-10">
-                <MDXRemote {...source} components={{ GistEmbed, ...MDXComponents, ...(postComponents[slug] ?? {}) }} />
+                <MDXRemote {...source} components={{ ...MDXComponents, ...(postComponents[slug] ?? {}) }} />
             </article>
 
             <section className="mt-16 pt-8 border-t border-rule">

@@ -15,34 +15,131 @@ Worry not, if you want to implement a feed forward convolution layer, (back prop
 
 ## Simple Convolution
 I will explain Convolution via some diagrams, gifs and mathematical formulas, giving you some intuition on how it works on a very simple example, generalizing the problem into a mathematical formula and implement it in python, YAY!
-<img src="/images/conv/conv-1-1.png" alt="conv1-1"/>
 
-So, given a Matrix M and a Kernel K, we denote the convolution operator Conv(M, K) as M * K.
+<MatrixAndKernel />
 
-So, how do we calculate this convolution? We treat the filter K as a sliding window over the matrix M, sliding it over rows then columns from the top left side to the bottom right side, as in the gifs below:
+So, given a Matrix $M$ and a Kernel $K$, we denote the convolution operator $Conv(M, K)$ as $M * K$.
 
-<img src="/images/conv/conv-1.gif" alt="conv1-1"/>
+So, how do we calculate this convolution? We treat the filter $K$ as a sliding window over the matrix $M$, sliding it over rows then columns from the top left side to the bottom right side, as in the gifs below:
 
-Next, we multiply each element of the highlighted sub-matrix M and the filter K, then we sum all the elements together. One good way to think of this operation, is to treat both the sub-matrix of M and K as vectors, and the convolution operator as the dot product of these two vectors. This way of thinking is highly effective especially when you are trying to implement this. Now, let's add some values and perform the math
+<SlidingWindow />
 
-<img src="/images/conv/conv-1-3.png" alt="conv1-1"/>
-<img src="/images/conv/conv-1-31-1024x395.png" alt="conv1-1"/>
+Next, we multiply each element of the highlighted sub-matrix $M$ and the filter $K$, then we sum all the elements together. One good way to think of this operation, is to treat both the sub-matrix of $M$ and $K$ as vectors, and the convolution operator as the dot product of these two vectors. This way of thinking is highly effective especially when you are trying to implement this. Now, let's add some values and perform the math
+
+<SlidingWindow values />
 
 So, we did the first iteration, if you wonder why is the output shape 4 by 4, it is because we can slide this filter through rows up to by 4 and through columns up to by four as well. In this example we slide by 1 pixel through each axis, but this is a hyper-paramter, called the stride.
 
-The formula for output shape given a Matrix m*n and a filter m'*n' using a stride sx*sy (sx: stride over rows, sy: stride of columns) 
-<img src="/images/conv/formula.png" alt="conv1-1"/>
+The formula for output shape given a Matrix $m \times n$ and a filter $m' \times n'$ using a stride $s_x \times s_y$ ($s_x$: stride over rows, $s_y$: stride of columns)
+
+$$
+\left(\frac{m - m'}{s_x} + 1\right),\ \left(\frac{n - n'}{s_y} + 1\right)
+$$
+
 (Eq 1: Output shape of the convolution)
 
-Back to the convolution calculation, now we slide the window to the left and do the same thing, until the entire matrix is exhausted.
+Back to the convolution calculation, now we slide the window to the right and do the same thing, until the entire matrix is exhausted.
 
 ## Convolution Formula & Implementation
-Now, it's time to formulate our equations to implement it later on. Given a Matrix M of shape m*n and a filter K of shape m'*n' and an output matrix C of shape m''*n'' (respecting the previous equation),   and a stride of sx*sy, here is the output:
+Now, it's time to formulate our equations to implement it later on. Given a Matrix $M$ of shape $m \times n$ and a filter $K$ of shape $m' \times n'$ and an output matrix $C$ of shape $m'' \times n''$ (respecting the previous equation),   and a stride of $s_x \times s_y$, here is the output:
 
-<img src="/images/conv/formula-2.png" alt="conv1-1"/>
-(Eq 2: Computing the convolution operation, where i and j are indexes that respects the shape of the convolution output as in Eq. 1.)
+$$
+C[i][j] = \sum_{v=0}^{m'-1} \sum_{w=0}^{n'-1} K[v][w] \cdot M[i \cdot s_x + v][j \cdot s_y + w]
+$$
 
-<GistEmbed gist="praisethemoon/437281ecd7d645ae91bac3886c459a49"/>
+(Eq 2: Computing the convolution operation, where $i$ and $j$ are indexes that respects the shape of the convolution output as in Eq. 1.)
+
+Here it is in a notebook. We load a picture as a grayscale matrix:
+
+```python
+import numpy as np
+import matplotlib.pyplot as plt
+from PIL import Image
+%matplotlib inline
+
+img = Image.open("japan.jpg").convert('L')
+M = np.asarray(img)
+
+plt.imshow(M, cmap='gray')
+plt.show()
+
+M.shape  # (467, 700)
+```
+
+Eq. 2, written as loops:
+
+```python
+def conv(M, K, s = (1, 1)):
+    m = M.shape[0]
+    m_ = K.shape[0]
+    n = M.shape[1]
+    n_ = K.shape[1]
+    
+    output_shape = (((int)((m - m_)/s[0] + 1), (int)((n - n_)/s[1] + 1)))
+    
+    C = np.zeros((output_shape))
+    for i in range(output_shape[0]):
+        for j in range(output_shape[1]):
+            value = 0
+            
+            for v in range(K.shape[0]):
+                for w in range(K.shape[1]):
+                    value += K[v][w] * M[i*s[0] + v][j*s[1]+w]
+            C[i][j] = value
+    return C
+```
+
+### Vertical Edge detector
+
+$$
+K_1 = \begin{bmatrix} 1 & 0 & -1 \\ 1 & 0 & -1 \\ 1 & 0 & -1 \end{bmatrix}
+$$
+
+```python
+K1 = np.array([[1, 0, -1],[1, 0, -1],[1, 0, -1]])
+C1 = conv(M, K1)
+
+plt.imshow(C1, cmap='gray')
+plt.show()
+```
+
+### Horizontal Edge Detector
+
+$$
+K_2 = \begin{bmatrix} -1 & -1 & -1 \\ 0 & 0 & 0 \\ 1 & 1 & 1 \end{bmatrix}
+$$
+
+```python
+K2 = np.array([[-1, -1, -1], [0, 0, 0], [1, 1, 1]])
+C2 = conv(M, K2)
+
+plt.imshow(C2, cmap='gray')
+plt.show()
+
+plt.imshow(C1+C2, cmap='gray')
+plt.show()
+```
+
+<div className="shots">
+  <figure>
+    <img src="/images/conv/notebook-1/original.png" width="324" height="216" alt="A black and white photo of a shop front on a Japanese street, with bicycles parked outside." />
+    <figcaption>M, the picture</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/conv/notebook-1/vertical-edges.png" width="325" height="216" alt="The same photo after the first kernel: mostly flat grey, with the upright edges of doors, posts and signs standing out in light and dark." />
+    <figcaption>C1, vertical edges</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/conv/notebook-1/horizontal-edges.png" width="325" height="216" alt="The same photo after the second kernel: mostly flat grey, with the level edges of the roof, the signs and the pavement standing out." />
+    <figcaption>C2, horizontal edges</figcaption>
+  </figure>
+  <figure>
+    <img src="/images/conv/notebook-1/both-edges.png" width="325" height="216" alt="The two results added together: the outlines of the whole shop front, upright and level edges both." />
+    <figcaption>C1 + C2</figcaption>
+  </figure>
+</div>
+
+The notebook itself is [on GitHub](https://gist.github.com/praisethemoon/437281ecd7d645ae91bac3886c459a49).
 
 ## Intuitions
 So, as you saw on the notebook, convolutions does help in extracting different shapes and curves in the image. CNN does use this concept to generate features. The features are the kernels used for convolutions, where CNN is able to learn a lot filters for various objects, i.e filters that give positive energy for various objects, for example wheels tends to be round while Car's plate tends to be a rectangle. CNN will learn various filter, and each object that responds with a high energy when applied convolution to, it is an objects that fits very well into that mask and the fully connected part of CNN is to learn the mapping from objects to classes.

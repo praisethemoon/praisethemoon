@@ -68,8 +68,7 @@ Now that we know the hash of each value, we can insert them into the filter. In 
 | insert "hey" | [ 0, 0, 1, 1, 0, 1, 0, 0, 1, 0 ] | [ 1, 1, 1, 1, 0, 1, 0, 0, 1, 0 ] |
 
 
-<img src="/images/bloom/flow.png" alt="Bloom Filter flow" />
-Figure1: Bloom filter flow
+<FilterFlow />
 
 Now that we have inserted the values into the filter, we can query the filter to see if a value exists or not. Checking if a result exist or not, is done by checking the value of the bits in the filter. If all the bits are set, then the value exists in the filter. If one of the bits is not set, then the value doesn't exist in the filter. Let's see how that works:
 
@@ -95,12 +94,11 @@ Now let's query the filter for the value `sup!`:
 Now we have a false positive. The filter returned `true` for a value that doesn't exist in the filter.
 
 
-<img src="/images/bloom/query_2.png" alt="Query 2" />
-Figure2: Querying for a value, query bits are in red.
+<FilterQuery word="sup!" figure={2} />
 
 Here is another query for "what's up?":
 ```
-hash("what's up") = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]
+hash("what's up?") = [ 0, 0, 0, 0, 0, 0, 0, 1, 0, 1 ]
 ```
 
 | action | hash value to query | filter value| result |
@@ -108,8 +106,7 @@ hash("what's up") = [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1]
 | query "what's up?" | [ 0, 0, 0, 0, 0, 0, 0, 1, 0, 1] | [ 1, 1, 1, 1, 0, 1, 0, 0, 1, 0 ] | false |
 
 
-<img src="/images/bloom/query_3.png" alt="Query 3" />
-Figure2: Querying for a value, query bits are in red.
+<FilterQuery word="what's up?" figure={3} />
 
 
 Let's review what explained earlier now:
