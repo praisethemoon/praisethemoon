@@ -69,13 +69,18 @@ jobs:
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
       - name: Build and Static HTML export with Next.js
         run: ${{ steps.detect-package-manager.outputs.runner }} build
+      # Updates the live site in place and removes old files last. Nothing is wiped first, so a
+      # failed upload leaves the previous files up instead of a half-empty site.
       - name: Deploy
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.4
-        with:
-          username: ${{ secrets.REMOTE_USER }}
-          server: ${{ secrets.REMOTE_HOST }}
-          password: ${{ secrets.SSH_PRIVATE_KEY }}
-          local_path: './out/*'
-          remote_path: '/home/praisethio/www'
-          sftp_only: true
-          delete_remote_files: true
+        env:
+          SSHPASS: ${{ secrets.SSH_PRIVATE_KEY }}
+          REMOTE_USER: ${{ secrets.REMOTE_USER }}
+          REMOTE_HOST: ${{ secrets.REMOTE_HOST }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sshpass rsync
+          rsync -rlz --checksum --delete-after --stats \
+            -e "sshpass -e ssh -o StrictHostKeyChecking=accept-new" \
+            ./out/ "$REMOTE_USER@$REMOTE_HOST:/home/praisethio/www/"
+
+      - name: Check that the preview images are live
+        run: curl -fsS --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null https://praisethemoon.org/og/site.png

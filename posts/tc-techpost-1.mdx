@@ -87,7 +87,7 @@ freed     = block & ~mark;
 
 Now for the fun (SIMD) part. Those three lines have no branches, and no cell depends on its neighbour. Every bit is computed from the two bits right above it. That is exactly the shape of work SIMD is made for.
 
-A plain 64-bit word already sweeps 64 cells in one operation. A 128-bit NEON or SSE2 register holds two words, so one step of the loop sweeps 128 cells, which is 2 KB of heap:
+A plain 64-bit word already sweeps 64 cells in one operation. A 128-bit NEON or SSE2 register holds two words, so one step of the loop sweeps 128 cells, which is 2 KiB of heap:
 
 ```c
 for (; i + 2 <= nwords; i += 2) {
@@ -103,9 +103,9 @@ for (; i + 2 <= nwords; i += 2) {
 }
 ```
 
-That is the NEON version, the SSE2 one is the same five operations with different names. A whole 256 KB arena is 256 words per bitmap, so it takes 128 trips round this loop. The count of freed blocks falls out of a `popcount`, again without walking anything.
+That is the NEON version, the SSE2 one is the same five operations with different names. A whole 256 KiB arena is 256 words per bitmap, so it takes 128 trips round this loop. The count of freed blocks falls out of a `popcount`, again without walking anything.
 
-This is where the "cache-optimized" part comes from. The two bitmaps of an arena are 2 KB each, so sweeping 256 KB of heap means reading and writing 4 KB, in order, front to back. That fits in the CPU's first-level cache with room to spare. The objects themselves, alive or dead, are never pulled into the cache at all. A collector that keeps the mark inside each object has to touch every object to sweep it, including all the garbage it is about to throw away.
+This is where the "cache-optimized" part comes from. The two bitmaps of an arena are 2 KiB each, so sweeping 256 KiB of heap means reading and writing 4 KiB, in order, front to back. That fits in the CPU's first-level cache with room to spare. The objects themselves, alive or dead, are never pulled into the cache at all. A collector that keeps the mark inside each object has to touch every object to sweep it, including all the garbage it is about to throw away.
 
 Marking benefits too. Strings and other objects without pointers live in their own arenas, so marking one is a single bit set in the bitmap. Its memory is never read.
 
@@ -154,7 +154,7 @@ This also makes sharing more natural: A parent can only shared data with its chi
 I know what you are thinking. **FRAGMENTATION**!. Yes, it is a concern, no, I do not have a solution for it yet. Rome wasn't built in a day. 
 
 ### The Cage
-Cage is a key part of the GC. At startup the VM reserves a huge blob of address space, 16Gb. Every process would take 256Kb arenas (at the time of writing) from it.
+Cage is a key part of the GC. At startup the VM reserves a huge blob of address space, 16 GiB. Every process would take 256 KiB arenas (at the time of writing) from it.
 
 This acts as an address space and not memory, so nothing is actually allocated until it is written into. 
 

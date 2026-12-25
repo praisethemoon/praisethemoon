@@ -2,7 +2,7 @@ import React, { useId } from 'react';
 
 // Architecture of Type-V's garbage collector, drawn for the blog.
 // Facts and numbers follow documentation/docs/guide/garbage-collector.md in the
-// typec repository (256 KB arenas, 16-byte cells, 64-slot store buffer, a 16 GiB
+// typec repository (256 KiB arenas, 16-byte cells, 64-slot store buffer, a 16 GiB
 // arena cage and a 64 GiB huge reservation). Colours come from the theme tokens,
 // see the .diagram rules in globals.css.
 
@@ -86,7 +86,7 @@ const GcArchitecture: React.FC = () => {
             Each process has its own collector and heap. Inside a process, allocating drives a
             pacing countdown and storing a pointer goes through a write barrier. The collector
             cycles through paused, mark and sweep on the same thread. The heap is made of 256
-            kilobyte arenas, each with a header, a block bitmap, a mark bitmap and 16-byte cells,
+            kibibyte arenas, each with a header, a block bitmap, a mark bitmap and 16-byte cells,
             plus separately mapped huge objects. Arenas come from a 16 gibibyte arena cage and
             huge objects from a 64 gibibyte reservation; both are shared by all processes.
           </desc>
@@ -175,13 +175,13 @@ const GcArchitecture: React.FC = () => {
           </text>
           <Arena y={356} used={128} labels />
           <text className="dg-small" x={16} y={401}>
-            arena, 256 KB: objects that hold pointers
+            arena, 256 KiB: objects that hold pointers
           </text>
           <Arena y={412} used={78} />
           <text className="dg-small" x={16} y={457}>
-            arena, 256 KB: strings and byte arrays, never traversed
+            arena, 256 KiB: strings and byte arrays, never traversed
           </text>
-          <Box x={444} y={356} w={116} h={86} title="huge objects" sub="32 KB and up" />
+          <Box x={444} y={356} w={116} h={86} title="huge objects" sub="32 KiB and up" />
 
           {/* ---- shared address space ---- */}
           <path className="dg-arrow" d="M222 516V477" markerEnd={arrow} />
